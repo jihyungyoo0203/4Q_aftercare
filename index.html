@@ -3,294 +3,205 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>통합 사업계획 사후관리 대시보드</title>
+  <title>2027 무인운영 제품 정형화 품의 사후관리</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
-    .changed-highlight { background-color: #fef9c3 !important; border: 1px solid #facc15 !important; border-radius: 8px; padding: 6px 8px; }
-    .new-badge { display: inline-block; background: #eab308; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; margin-bottom: 3px; letter-spacing: 0.03em; }
-    .status-btn { transition: transform 0.1s ease, box-shadow 0.15s ease; user-select: none; cursor: pointer; }
-    .status-btn:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.08); transform: translateY(-1px); }
-    .status-btn:active { transform: scale(0.95); }
-    @keyframes pulse-border { 0%, 100% { border-color: #f59e0b; } 50% { border-color: #fcd34d; } }
-    .alert-banner { animation: pulse-border 2.5s infinite; }
+    .eval-btn { transition: all 0.15s ease; cursor: pointer; user-select: none; }
+    .eval-btn:active { transform: scale(0.96); }
   </style>
 </head>
 <body class="pb-16">
 
-  <!-- 상단 네비게이션 바 -->
+  <!-- 상단 헤더 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-extrabold text-lg">P</div>
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-extrabold text-base">27</div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">사업계획 사후관리 통합 대시보드</h1>
-            <span id="connectionBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">로컬 저장 모드</span>
-          </div>
-          <p class="text-xs text-slate-500 hidden sm:block">구분 · 대표과제 · 세부과제 통합 뷰 | 단위 선택(금액/진척률/건수) & 3줄 트래킹</p>
+          <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">2027년도 무인운영(무인숙박 H/W) 제품 정형화 품의 관리</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">표준 모델 원가 기준 · 공급 원칙 · 세부 추진 일정 및 이행 평가</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap justify-end">
-        <button onclick="fetchFromGitHub()" id="refreshBtn" class="hidden px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
-          🔄 새로고침
+      <div class="flex items-center gap-2">
+        <button onclick="openReportModal()" class="px-3.5 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow-sm transition">
+          📋 현황 & 보고 필요 요약
         </button>
-        <button onclick="openBulkEditModal('ALL')" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition flex items-center gap-1.5">
-          ✏️ 전체 수정
-        </button>
-        <button onclick="openSummaryModal()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition">
-          📋 경영진 1P 요약
-        </button>
-        <button onclick="openGitHubModal()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
-          ⚙️ GitHub 연동
+        <button onclick="resetAllEvaluations()" class="px-3 py-2 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" title="평가 상태 초기화">
+          ↺ 초기화
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
-    <!-- 변경 감지 알림 배너 -->
-    <div id="diffAlertBanner" class="hidden alert-banner bg-amber-50 border-2 border-amber-400 rounded-xl p-4 shadow-sm">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <span class="text-base">🔔</span>
-            <h2 class="text-sm font-bold text-amber-950" id="diffAlertTitle">최근 업데이트 내역이 감지되었습니다</h2>
-          </div>
-          <ul id="diffAlertList" class="text-xs text-amber-900 space-y-1 pl-6 list-disc"></ul>
-        </div>
-        <button onclick="clearHighlights()" class="self-start sm:self-center shrink-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg shadow-sm transition">
-          ✓ 확인 완료 (강조 해제)
-        </button>
-      </div>
-    </div>
-
-    <!-- 상단 KPI 자동 집계 카드 4개 -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- 카드 1: 신호등 현황 -->
+    <!-- 1. 상단 평가 집계 KPI -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-500 uppercase">전체 세부과제 신호등</span>
-          <span class="text-xs font-semibold text-slate-400" id="totalTaskCount">대표 0건 · 세부 0건</span>
+        <div class="text-xs font-bold text-slate-500">전체 세부 항목</div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1" id="kpiTotal">0건</div>
+        <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+          <div id="kpiBar" class="bg-emerald-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
         </div>
-        <div class="flex items-center gap-3 my-2">
-          <div class="flex-1 bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-center">
-            <div class="text-xs text-emerald-700 font-semibold">🟢 정상</div>
-            <div class="text-lg font-extrabold text-emerald-800" id="countGreen">0</div>
-          </div>
-          <div class="flex-1 bg-amber-50 border border-amber-200 rounded-lg p-2 text-center">
-            <div class="text-xs text-amber-700 font-semibold">🟡 주의</div>
-            <div class="text-lg font-extrabold text-amber-800" id="countAmber">0</div>
-          </div>
-          <div class="flex-1 bg-rose-50 border border-rose-200 rounded-lg p-2 text-center">
-            <div class="text-xs text-rose-700 font-semibold">🔴 위험</div>
-            <div class="text-lg font-extrabold text-rose-800" id="countRed">0</div>
-          </div>
-        </div>
-        <p class="text-[11px] text-slate-500 mt-1" id="blockerSummaryText">병목/지원 요청 기재: 0건</p>
+        <p class="text-[11px] text-slate-500 mt-1.5" id="kpiRateText">완료율 0%</p>
       </div>
 
-      <!-- 카드 2: 매출 증대 -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-xs font-bold text-blue-600">📈 매출 증대 현황</span>
-          <span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700" id="salesRate">0%</span>
+      <div class="bg-emerald-50/70 rounded-xl border border-emerald-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-800">✅ 완료</span>
+          <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">기준 확정·이행</span>
         </div>
-        <div class="text-xl font-extrabold text-slate-900 mt-1" id="salesActual">0 <span class="text-xs font-normal text-slate-500">/ 0 백만원</span></div>
-        <div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
-          <div id="salesBar" class="bg-blue-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-        <p class="text-[11px] text-slate-500 mt-2" id="salesSubInfo">진척률형 과제 평균: -</p>
+        <div class="text-2xl font-extrabold text-emerald-900 mt-1" id="kpiDone">0건</div>
+        <p class="text-[11px] text-emerald-700 mt-2">품의 확정 및 적용 완료 항목</p>
       </div>
 
-      <!-- 카드 3: 원가 절감 -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-xs font-bold text-emerald-600">💰 원가 절감 현황</span>
-          <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700" id="costRate">0%</span>
+      <div class="bg-blue-50/70 rounded-xl border border-blue-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-blue-800">🔄 진행중</span>
+          <span class="text-[11px] font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">후속 조치·검증</span>
         </div>
-        <div class="text-xl font-extrabold text-slate-900 mt-1" id="costActual">0 <span class="text-xs font-normal text-slate-500">/ 0 백만원</span></div>
-        <div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
-          <div id="costBar" class="bg-emerald-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-        <p class="text-[11px] text-slate-500 mt-2" id="costSubInfo">진척률형 과제 평균: -</p>
+        <div class="text-2xl font-extrabold text-blue-900 mt-1" id="kpiInProgress">0건</div>
+        <p class="text-[11px] text-blue-700 mt-2">세부 기준 수립·개발 검증 중</p>
       </div>
 
-      <!-- 카드 4: 신규 프로젝트 -->
-      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <div class="flex items-center justify-between mb-1">
-          <span class="text-xs font-bold text-purple-600">🚀 신규 프로젝트 현황</span>
-          <span class="text-xs font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700" id="projRate">0%</span>
+      <div class="bg-rose-50/70 rounded-xl border border-rose-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-rose-800">📢 보고 필요</span>
+          <span class="text-[11px] font-semibold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">의사결정·수정품의</span>
         </div>
-        <div class="text-xl font-extrabold text-slate-900 mt-1" id="projAvgText">평균 0%</div>
-        <div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
-          <div id="projBar" class="bg-purple-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
-        </div>
-        <p class="text-[11px] text-slate-500 mt-2" id="projSubInfo">세부과제 진척률·실적 자동 집계</p>
+        <div class="text-2xl font-extrabold text-rose-900 mt-1" id="kpiReport">0건</div>
+        <p class="text-[11px] text-rose-700 mt-2">수정 품의 및 별도 보고 대상</p>
       </div>
     </section>
 
-    <!-- 필터 바 & 구분별 개별 수정 버튼 -->
-    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-[11px] font-bold text-slate-400 mr-1">조회 필터:</span>
-          <button onclick="setCategoryFilter('ALL')" id="tab-ALL" class="cat-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white">전체 보기</button>
-          <button onclick="setCategoryFilter('매출 증대')" id="tab-매출 증대" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">📈 매출 증대</button>
-          <button onclick="setCategoryFilter('원가 절감')" id="tab-원가 절감" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">💰 원가 절감</button>
-          <button onclick="setCategoryFilter('신규 프로젝트')" id="tab-신규 프로젝트" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">🚀 신규 프로젝트</button>
-        </div>
-
-        <div class="flex items-center gap-3 flex-wrap">
-          <label class="inline-flex items-center gap-2 cursor-pointer bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg">
-            <input type="checkbox" id="exceptionOnlyToggle" onchange="renderTable()" class="rounded text-rose-600 focus:ring-rose-500">
-            <span class="text-xs font-bold text-rose-800">🚨 주의/위험(🟡🔴) 세부과제만 보기</span>
-          </label>
-          <span class="text-[11px] text-slate-400" id="lastUpdatedLabel">최종 업데이트: -</span>
-        </div>
-      </div>
-
-      <!-- 구분(업무 분야)별 개별 수정 버튼 바 -->
-      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="text-[11px] font-bold text-slate-500 mr-1">✏️ 분야별 바로 수정:</span>
-          <button onclick="openBulkEditModal('매출 증대')" class="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition">
-            📈 매출 증대만 수정
-          </button>
-          <button onclick="openBulkEditModal('원가 절감')" class="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition">
-            💰 원가 절감만 수정
-          </button>
-          <button onclick="openBulkEditModal('신규 프로젝트')" class="px-3 py-1.5 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition">
-            🚀 신규 프로젝트만 수정
-          </button>
-        </div>
-        <span class="text-[11px] text-slate-400">💡 표 우측의 <b>상태 신호등(🟢🟡🔴)</b>은 클릭 시 즉시 변경됩니다.</span>
-      </div>
-    </section>
-
-    <!-- 통합 계층 테이블: [구분] | [대표 과제명] | [세부 과제명] | [실적/목표(단위선택)] | [완료] | [다음] | [병목] | [상태] -->
+    <!-- 2. 품의 핵심 기준 요약표: 4대 표준 모델 기본 구성 및 원가 -->
     <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">📊 [품의 기준표] 2027 무인숙박 H/W 4대 표준 모델 기본 구성 및 원가</h2>
+          <p class="text-[11px] text-slate-300 mt-0.5">키오스크 1대 + 모델별 기본 장비 합산 원가 (추가 옵션 및 설치·공사·운송비 제외 / 단위: 원)</p>
+        </div>
+        <span class="text-[11px] font-bold px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 self-start sm:self-center">
+          💡 신분증 인식기 제외 적용: 대당 600,000원 원가 절감
+        </span>
+      </div>
+
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse min-w-[1220px]">
+        <table class="w-full text-left border-collapse min-w-[780px] text-xs">
           <thead>
-            <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              <th class="py-3.5 px-3 w-28">구분</th>
-              <th class="py-3.5 px-3 w-48">대표 과제명</th>
-              <th class="py-3.5 px-3 w-52">세부 과제명 / 담당자</th>
-              <th class="py-3.5 px-3 w-36 text-right">실적 / 목표</th>
-              <th class="py-3.5 px-3 w-56">1️⃣ 이번 주 완료 (Done)</th>
-              <th class="py-3.5 px-3 w-56">2️⃣ 다음 주 액션 (Next)</th>
-              <th class="py-3.5 px-3 w-52">3️⃣ 병목 / 지원 필요 (Blocker)</th>
-              <th class="py-3.5 px-3 w-24 text-center">상태 (클릭)</th>
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">
+              <th class="py-3 px-4 w-24">모델</th>
+              <th class="py-3 px-4 w-36">제품 구성</th>
+              <th class="py-3 px-4 w-36">결제·외형 구분</th>
+              <th class="py-3 px-4 text-right">키오스크 고정 부품비</th>
+              <th class="py-3 px-4 text-right">모델별 포함 장비비</th>
+              <th class="py-3 px-4 text-right bg-blue-50/50 text-blue-900">기본 구성 총원가</th>
+              <th class="py-3 px-4">잠정 단가 및 비고</th>
             </tr>
           </thead>
-          <tbody id="trackerTableBody" class="divide-y divide-slate-200 text-xs">
+          <tbody class="divide-y divide-slate-200">
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 font-extrabold text-slate-900">G1</td>
+              <td class="py-3 px-4 font-bold text-slate-800">일반 토출형</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">현금 / 카드 겸용</span></td>
+              <td class="py-3 px-4 text-right font-mono">4,127,298원</td>
+              <td class="py-3 px-4 text-right font-mono">1,796,252원</td>
+              <td class="py-3 px-4 text-right font-mono font-extrabold text-blue-700 bg-blue-50/30">5,923,550원</td>
+              <td class="py-3 px-4 text-slate-500">입금부·방출부 탑재 / 비품함·NVR 기본</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 font-extrabold text-slate-900">G2</td>
+              <td class="py-3 px-4 font-bold text-slate-800">일반 발행형</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">현금 / 카드 겸용</span></td>
+              <td class="py-3 px-4 text-right font-mono">4,127,298원</td>
+              <td class="py-3 px-4 text-right font-mono">1,206,252원</td>
+              <td class="py-3 px-4 text-right font-mono font-extrabold text-blue-700 bg-blue-50/30">5,333,550원</td>
+              <td class="py-3 px-4 text-slate-500">입금부·방출부 탑재 / 비품함·NVR 기본</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 font-extrabold text-slate-900">S1</td>
+              <td class="py-3 px-4 font-bold text-slate-800">슬림 토출형</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-semibold">카드 전용</span></td>
+              <td class="py-3 px-4 text-right font-mono">3,052,298원</td>
+              <td class="py-3 px-4 text-right font-mono">1,796,252원</td>
+              <td class="py-3 px-4 text-right font-mono font-extrabold text-blue-700 bg-blue-50/30">4,848,550원</td>
+              <td class="py-3 px-4 text-amber-800 font-medium">카메라 브라켓 120,000원(잠정단가) 반영</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-4 font-extrabold text-slate-900">S2</td>
+              <td class="py-3 px-4 font-bold text-slate-800">슬림 발행형</td>
+              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 font-semibold">카드 전용</span></td>
+              <td class="py-3 px-4 text-right font-mono">3,052,298원</td>
+              <td class="py-3 px-4 text-right font-mono">1,517,252원</td>
+              <td class="py-3 px-4 text-right font-mono font-extrabold text-blue-700 bg-blue-50/30">4,569,550원</td>
+              <td class="py-3 px-4 text-amber-800 font-medium">카메라(12만)·카드발행기(30만) 브라켓 반영</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-5 py-2.5 bg-slate-50 border-t border-slate-200 text-[11px] text-slate-600 flex flex-wrap gap-x-6 gap-y-1">
+        <span>• <b>첨부 참조:</b> '전체_모델_원가구성_일반형_슬림형.pdf', '추가옵션_원가구성.pdf'</span>
+        <span>• <b>CAT 단말기 원칙:</b> 신규 개업 숙박업소 제공 / 기존 영업 업소 미제공(계약 시점 기준)</span>
+        <span>• <b>영상장비 전환 계획:</b> 현행 NVR 기본 공급 → 경량형 AIBOX(NICE AI MANAGER) 검증 완료 시 전 모델 대체</span>
+      </div>
+    </section>
+
+    <!-- 3. 필터 바 -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-bold text-slate-400 mr-1">품의 조항 필터:</span>
+        <button onclick="setSectionFilter('ALL')" id="sec-ALL" class="sec-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white">전체 보기</button>
+        <button onclick="setSectionFilter('1. 개요 및 모델 표준화')" id="sec-1. 개요 및 모델 표준화" class="sec-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">1. 개요·표준화</button>
+        <button onclick="setSectionFilter('2. 제품 구성 및 공급 기준')" id="sec-2. 제품 구성 및 공급 기준" class="sec-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">2. 구성·공급 기준</button>
+        <button onclick="setSectionFilter('3. 모델별 원가 및 잠정 단가')" id="sec-3. 모델별 원가 및 잠정 단가" class="sec-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">3. 원가·잠정단가</button>
+        <button onclick="setSectionFilter('4. 기대 효과 및 추진 일정')" id="sec-4. 기대 효과 및 추진 일정" class="sec-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">4. 추진 일정·전환계획</button>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-bold text-slate-400 mr-1">평가 상태 필터:</span>
+        <button onclick="setStatusFilter('ALL')" id="st-ALL" class="st-tab px-2.5 py-1 text-xs font-bold rounded-md bg-slate-800 text-white">전체</button>
+        <button onclick="setStatusFilter('done')" id="st-done" class="st-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">✅ 완료</button>
+        <button onclick="setStatusFilter('progress')" id="st-progress" class="st-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-50 text-blue-700 border border-blue-200">🔄 진행중</button>
+        <button onclick="setStatusFilter('report')" id="st-report" class="st-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-rose-50 text-rose-700 border border-rose-200">📢 보고 필요</button>
+      </div>
+    </section>
+
+    <!-- 4. 품의 세부 과제 & 추진 계획 평가 테이블 -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[1050px]">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <th class="py-3.5 px-4 w-44">품의 구분 (조항)</th>
+              <th class="py-3.5 px-4 w-56">세부 과제 / 추진 계획</th>
+              <th class="py-3.5 px-4">품의 상세 내용 및 적용 기준</th>
+              <th class="py-3.5 px-4 w-32">일정 / 주관</th>
+              <th class="py-3.5 px-4 w-64 text-center">이행 평가 선택 (클릭)</th>
+            </tr>
+          </thead>
+          <tbody id="proposalTableBody" class="divide-y divide-slate-200 text-xs">
             <!-- JS 동적 렌더링 -->
           </tbody>
         </table>
       </div>
     </section>
+
   </main>
 
-  <!-- 통합 / 분야별 수정 모달 -->
-  <div id="bulkEditModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-6">
-    <div class="bg-white rounded-2xl max-w-6xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-      
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-        <div>
-          <h3 class="text-base font-bold flex items-center gap-2" id="editModalTitle">✏️ 전체 대표 과제 및 세부 과제 수정</h3>
-          <p class="text-xs text-slate-300 mt-0.5" id="editModalDesc">대표 과제 아래에 세부 과제를 추가하고, 각 세부 과제의 측정 단위(금액/진척률/건수)와 내용을 수정하세요.</p>
-        </div>
-        <button onclick="closeBulkEditModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
-      </div>
-
-      <div class="px-6 py-3 bg-blue-50 border-b border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-2">
-          <label class="text-xs font-bold text-blue-950 shrink-0">👤 수정자 이름/부서:</label>
-          <input type="text" id="editUpdaterInput" placeholder="예: 유지형 / 무인솔루션사업실" class="text-xs border border-blue-200 bg-white rounded-lg px-3 py-1.5 w-56 focus:outline-blue-500">
-        </div>
-        <button onclick="addDraftGroup()" id="addDraftGroupBtn" class="self-start sm:self-auto px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition">
-          + 새 대표 과제 추가
-        </button>
-      </div>
-
-      <div id="editModalBody" class="p-6 overflow-y-auto space-y-6 bg-slate-100 flex-1">
-        <!-- JS 렌더링 -->
-      </div>
-
-      <div class="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
-        <span class="text-xs text-slate-500" id="editTaskCountBadge">편집 중</span>
-        <div class="flex items-center gap-2">
-          <button onclick="closeBulkEditModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">
-            취소 (변경 안 함)
-          </button>
-          <button onclick="commitBulkEdit()" class="px-5 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-md transition flex items-center gap-1.5">
-            💾 수정사항 저장하기
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- GitHub 연동 설정 모달 -->
-  <div id="githubModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-900">⚙️ GitHub 실시간 저장소 연동 설정</h3>
-        <button onclick="closeGitHubModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-      </div>
-
-      <div class="text-xs text-slate-600 bg-blue-50 border border-blue-100 rounded-lg p-3 space-y-1">
-        <p class="font-bold text-blue-900">📌 GitHub Pages 호스팅 시 팀 공유용 DB 연동</p>
-        <p>1. GitHub Settings → Developer settings → Personal access tokens (Fine-grained)에서 대상 저장소의 <b>Contents: Read and write</b> 권한 토큰을 발급받으세요.</p>
-        <p>2. 아래 정보를 입력 후 저장하면, 수정 시 저장소 내 <code class="bg-white px-1 rounded">dashboard-data.json</code> 파일이 자동 업데이트됩니다.</p>
-      </div>
-
-      <div class="space-y-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">GitHub 사용자명 (Owner)</label>
-          <input type="text" id="ghOwner" placeholder="예: jihyung-yoo" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-blue-500">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">저장소 이름 (Repository)</label>
-          <input type="text" id="ghRepo" placeholder="예: business-tracker" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-blue-500">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">브랜치 (Branch)</label>
-          <input type="text" id="ghBranch" value="main" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-blue-500">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Personal Access Token (PAT)</label>
-          <input type="password" id="ghToken" placeholder="github_pat_..." class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-blue-500">
-        </div>
-      </div>
-
-      <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2 justify-between">
-        <button onclick="copyShareableUrl()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-lg transition">
-          🔗 팀원 공유용 자동연동 링크 복사
-        </button>
-        <div class="flex gap-2 justify-end">
-          <button onclick="closeGitHubModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">취소</button>
-          <button onclick="saveGitHubConfig()" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">설정 저장 및 불러오기</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 경영진 1P 요약 모달 -->
-  <div id="summaryModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+  <!-- 보고 요약 모달 -->
+  <div id="reportModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-bold text-slate-900">📋 경영진 주간 1페이지 핵심 요약 (자동 생성)</h3>
-        <button onclick="closeSummaryModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+        <h3 class="text-base font-bold text-slate-900">📋 2027 무인운영 제품 정형화 이행 현황 및 보고 요약</h3>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
       </div>
-      <textarea id="summaryOutput" rows="14" readonly class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-4 text-slate-800 focus:outline-none"></textarea>
+      <textarea id="reportOutput" rows="15" readonly class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-4 text-slate-800 focus:outline-none"></textarea>
       <div class="flex justify-end gap-2">
-        <button onclick="closeSummaryModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">닫기</button>
-        <button onclick="copySummaryText()" class="px-4 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg">📄 보고서 텍스트 복사</button>
+        <button onclick="closeReportModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">닫기</button>
+        <button onclick="copyReportText()" class="px-4 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg">📄 요약 텍스트 복사</button>
       </div>
     </div>
   </div>
@@ -299,1045 +210,390 @@
   <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50"></div>
 
   <script>
-    const DATA_FILE_PATH = 'dashboard-data.json';
-    const STORAGE_KEY = 'biz_plan_tracker_v9';
-    const GH_CONFIG_KEY = 'biz_plan_gh_config';
+    const STORAGE_KEY = 'unmanned_2027_proposal_eval_v1';
 
-    // 3개 품의 내용을 세부 과제로 세분화하여 구성한 초기 데이터
-    // metricType: 'amount'(백만원) | 'percent'(진척률 %) | 'count'(건수/대수)
-    const defaultGroups = [
+    // 품의서 원문을 기반으로 세부 과제와 추진 일정을 세분화한 데이터
+    // status: 'done' (완료) | 'progress' (진행중) | 'report' (보고 필요)
+    const initialProposalItems = [
+      // 1. 개요 및 추진 배경
       {
-        id: 'grp_kiosk_new_sales',
-        category: '매출 증대',
-        title: '2027 KIOSK 주력 신품(K24·K22) 표준 가격 정책 운영',
-        owner: '무인솔루션사업실 / 영업부서',
-        subtasks: [
-          {
-            id: 'sub_k24_new',
-            title: 'K24 주력 신품 표준가 적용 및 수도권 마진 방어',
-            owner: '영업부서',
-            metricType: 'amount',
-            target: 0,
-            actual: 0,
-            done: 'K24 단품(270만)·식음스탠드(300만)·발권스탠드(320만) 표준 납품가 및 직접비 마진율(31.4~36.7%) 확정',
-            next: '2027.01.01 견적·발주분부터 적용 및 수도권 납품 비중 확대로 운송비(20만원 기준) 실질 마진 개선',
-            blocker: '',
-            status: 'green'
-          },
-          {
-            id: 'sub_k22_new',
-            title: 'K22 주력 신품 표준가 적용 및 영업 활성화',
-            owner: '영업부서',
-            metricType: 'amount',
-            target: 0,
-            actual: 0,
-            done: 'K22 단품(148만)·스탠드(168만) 표준 납품가 및 직접비 마진율(31.3~32.1%) 수립 완료',
-            next: '2027.01.01 견적·발주분부터 표준 단가표 전면 적용',
-            blocker: '',
-            status: 'green'
-          }
-        ]
+        id: 'p_1_1',
+        section: '1. 개요 및 모델 표준화',
+        subTitle: '1-1. 무인숙박 H/W 4개 표준 모델(G1/G2/S1/S2) 확정',
+        detail: '2027년부터 무인숙박 H/W 상품군을 키오스크 외형(일반형/슬림형)과 객실 키 제공 방식(키토출기/키발행기)에 따라 G1·G2·S1·S2 4개 표준 모델로 확정하여 운영',
+        schedule: '2027년 시행 / 사업실',
+        status: 'done',
+        note: '4개 표준 모델 라인업 품의 확정'
       },
       {
-        id: 'grp_kiosk_refurb_sales',
-        category: '매출 증대',
-        title: '2027 KIOSK 회수 중고기기 상품화 및 리퍼 판매 활성화',
-        owner: '무인솔루션사업실 / 영업·고객센터',
-        subtasks: [
-          {
-            id: 'sub_refurb_van_price',
-            title: '리퍼 4종(K20·K22·LG·K24) VAN 귀속 이원화 가격 운영',
-            owner: '영업부서',
-            metricType: 'amount',
-            target: 0,
-            actual: 0,
-            done: 'VAN 귀속(O/X)별 표준 단가 확정(K20 45~70만, K22 100~130만, LG 170~210만, K24 220~260만원)',
-            next: '당사 VAN 귀속 건 저가 공급으로 수수료 수익 확보, 타사 VAN 건 직접비 마진 확보 이원화 영업',
-            blocker: '품의 승인 후 월별 회수 물량 및 영업 수요 확정 필요',
-            status: 'green'
-          },
-          {
-            id: 'sub_refurb_inbound',
-            title: '고객센터 신규 인입 고객 대상 리퍼 단가 안내 및 월간 물량 매칭',
-            owner: '고객센터 / 영업부서',
-            metricType: 'percent',
-            target: 100,
-            actual: 20,
-            done: '고객센터 인바운드 리퍼 안내 프로세스 및 매월 5~15일 재작업 수량 영업 확정 절차 수립',
-            next: '신규 인입 고객 리퍼 단가 안내 스크립트 적용 및 S/A/B급 상품 출하 개시',
-            blocker: '',
-            status: 'green'
-          }
-        ]
+        id: 'p_1_2',
+        section: '1. 개요 및 모델 표준화',
+        subTitle: '1-2. 모델별 기본 장비·원가 기준 통일 및 현장 동일 기준 적용',
+        detail: '모델별 기본 장비와 원가 산정 기준을 통일하고, 영업 제안 및 현장 공급 시 전 부서 동일한 기준 적용',
+        schedule: '2027년 시행 / 사업실·영업',
+        status: 'progress',
+        note: '영업 제안서 및 견적 양식 내 표준 원가표 반영 진행'
+      },
+
+      // 2. 제품 구성 및 공급 기준
+      {
+        id: 'p_2_1',
+        section: '2. 제품 구성 및 공급 기준',
+        subTitle: '2-1. 기본 공급 품목 구성 기준 확정',
+        detail: '① 키오스크: 일반형(현금/카드) 또는 슬림형(카드전용) 선택 + 모델별 키토출기/키발행기 적용\n② 비품함: 전 모델 기본 제공\n③ 영상장비 NVR: 전 모델 기본 제공',
+        schedule: '상시 적용 / 사업실·운영',
+        status: 'done',
+        note: '전 모델 기본 공급 스펙 확정'
       },
       {
-        id: 'grp_unmanned_std',
-        category: '원가 절감',
-        title: '2027 무인숙박 H/W 제품 정형화 및 원가 구조 최적화',
-        owner: '무인솔루션사업실 / 운영·개발·영업',
-        subtasks: [
-          {
-            id: 'sub_unmanned_4models',
-            title: '무인숙박 4대 표준 모델(G1/G2/S1/S2) 원가 통일 및 신분증 인식기 제외 절감',
-            owner: '무인솔루션사업실',
-            metricType: 'amount',
-            target: 0,
-            actual: 0,
-            done: '4대 표준 모델 기본 구성 총원가 확정(G1 5,923,550원 / G2 5,333,550원 / S1 4,848,550원 / S2 4,569,550원), 신분증 인식기 제외로 대당 60만원 절감',
-            next: '2027년 무인숙박 영업 제안 및 장비 발주 시 4대 표준 모델 원가 기준 전면 적용',
-            blocker: '',
-            status: 'green'
-          },
-          {
-            id: 'sub_unmanned_cat_opt',
-            title: 'CAT 단말기 이원화 공급 및 추가 옵션 유상 청구 기준 수립',
-            owner: '영업팀 / 운영담당',
-            metricType: 'percent',
-            target: 100,
-            actual: 50,
-            done: '신규 개업 숙박업소만 CAT 제공(기존 업소 미제공 원칙), 비품함·NVR 기본 제공 및 팻말·RFID 카드 기준 확정',
-            next: '추가옵션_원가구성 품목의 고객 청구 기준 영업팀 수립 후 수정 품의 상신',
-            blocker: '추가 옵션 고객 청구 여부 및 적용 기준 영업팀 확정 필요',
-            status: 'amber'
-          },
-          {
-            id: 'sub_unmanned_aibox',
-            title: '경량형 AIBOX(NICE AI MANAGER) 검증 및 NVR 대체 전환',
-            owner: '개발·운영팀',
-            metricType: 'percent',
-            target: 100,
-            actual: 30,
-            done: '현행 NVR 기본 공급 유지 및 S1·S2 카메라 브라켓(12만)·S2 카드발행기 브라켓(30만) 잠정 단가 반영',
-            next: '경량형 AIBOX 개발·검증 완료 후 전 모델 기본 공급 대체 전환 및 브라켓 단가 확정',
-            blocker: '',
-            status: 'green'
-          }
-        ]
+        id: 'p_2_2',
+        section: '2. 제품 구성 및 공급 기준',
+        subTitle: '2-2. 현장별 추가 제공 품목(객실 팻말·RFID 카드) 운영 기준',
+        detail: '① 객실 팻말: 로비용(아크릴 포함), 객실용 — 브랜드 노출을 위해 현장 상황에 맞춰 제공\n② 객실 RFID UID 카드 및 카드 인쇄 — 키발행기 설치 업장(G2/S2)에서 객실 카드 추가 필요 시 제공',
+        schedule: '현장 공급 시 / 운영·영업',
+        status: 'done',
+        note: '현장 조건별 무상/선택 제공 기준 정리 완료'
       },
       {
-        id: 'grp_kiosk_rework_cost',
-        category: '원가 절감',
-        title: 'KIOSK 회수기기 재작업·폐기 운영 및 K24 리퍼 원가 개선',
-        owner: '무인솔루션사업실 / 운영·재고 담당자',
-        subtasks: [
-          {
-            id: 'sub_kiosk_rework_proc',
-            title: '월간 회수기기 외주 재작업(3사) 및 5년 경과 기기 폐기 프로세스 정착',
-            owner: '운영·재고 담당자',
-            metricType: 'percent',
-            target: 100,
-            actual: 40,
-            done: '외주 단가(K20·피에스플러스 38.1만 / K22·신흥정밀 85만 / K24·다올테크 140만 / LG·다올테크 98.5만) 및 매월 1~30일 점검·폐기 일정 수립',
-            next: '매월 1~10일 재작업·폐기 대상 선별 및 20~30일 폐기 품의·실폐기 집행으로 보관비 절감',
-            blocker: '',
-            status: 'green'
-          },
-          {
-            id: 'sub_kiosk_k24_margin',
-            title: 'K24 리퍼 단순세척 출하 확대 및 간접비 역마진 개선',
-            owner: '운영·영업 담당자',
-            metricType: 'amount',
-            target: 0,
-            actual: 0,
-            done: 'K24 리퍼 잔존가액+재작업비(182~196만원) 산출 및 외관 양호 기기 단순세척 출하 기준 마련',
-            next: '외관 양호 기기 단순세척 출하 비중 확대로 실질 장비원가 하향 및 수도권 납품 매칭',
-            blocker: 'K24 리퍼 초기 간접비 마진(-3%~-11.8%) 방어를 위해 외관 양호 물량 선별 출하 관리 필요',
-            status: 'amber'
-          }
-        ]
+        id: 'p_2_3',
+        section: '2. 제품 구성 및 공급 기준',
+        subTitle: '2-3. CAT 단말기 신규/기존 업소 이원화 공급 기준',
+        detail: '① 신규 개업 숙박업소: CAT 단말기 제공 (장애 발생 시 보조 결제 수단)\n② 기존 영업 중인 숙박업소: CAT 단말기 미제공 원칙 (VAN 수익 미미)\n※ 적용 기준은 계약 시점의 숙박업소 영업 여부로 판단',
+        schedule: '계약 시점 기준 / 영업·운영',
+        status: 'done',
+        note: '계약 시점 영업 여부 확인 체크리스트 반영'
       },
       {
-        id: 'grp_new_proj',
-        category: '신규 프로젝트',
-        title: '신규 B2B 키오스크·관제 솔루션 파일럿 확산',
-        owner: '신규사업 담당자',
-        subtasks: [
-          {
-            id: 'sub_proj_care',
-            title: '돌봄교실/요양시설 안전 키오스크 파일럿 구축 (예시)',
-            owner: '신규사업 담당자',
-            metricType: 'percent',
-            target: 100,
-            actual: 45,
-            done: '파일럿 대상 기관 2곳 섭외 및 제안서 발송 완료',
-            next: '현장 네트워크 환경 점검 및 시범 단말기 설치',
-            blocker: '',
-            status: 'green'
-          }
-        ]
+        id: 'p_2_4',
+        section: '2. 제품 구성 및 공급 기준',
+        subTitle: '2-4. 기타 부품·추가 옵션 공급 및 고객 유상 청구 기준 수립',
+        detail: '첨부 \'추가옵션_원가구성.pdf\'에서 추가 품목 선택 및 필요 수량 기재 후 공급. 현행 기준은 추가 비용 없이 제공하나, 향후 고객 청구 여부와 적용 기준을 영업팀에서 수립',
+        schedule: '기준 수립 중 / 영업팀',
+        status: 'progress',
+        note: '영업팀 추가 옵션 유상 청구 단가 및 적용 기준 검토 중'
+      },
+      {
+        id: 'p_2_5',
+        section: '2. 제품 구성 및 공급 기준',
+        subTitle: '2-5. 추가 옵션 비용 청구 기준 확정 후 수정 품의 진행',
+        detail: '영업팀에서 추가 부품·장비에 대한 고객 비용 청구 기준을 수립 완료한 후, 해당 내용을 반영한 수정 품의 상신 및 보고 진행',
+        schedule: '기준 수립 직후 / 영업·사업실',
+        status: 'report',
+        note: '영업팀 청구 기준안 도출 시 수정 품의 보고 필요'
+      },
+
+      // 3. 모델별 기본 구성 및 원가
+      {
+        id: 'p_3_1',
+        section: '3. 모델별 원가 및 잠정 단가',
+        subTitle: '3-1. 4개 모델 기본 구성 총원가 산정 및 신분증 인식기 제외 절감',
+        detail: 'G1(5,923,550원), G2(5,333,550원), S1(4,848,550원), S2(4,569,550원) 기본 구성 원가 확정. 키오스크 파트 신분증 인식기 제외 적용으로 대당 600,000원 원가 절감 달성',
+        schedule: '2027년 적용 / 사업실',
+        status: 'done',
+        note: '대당 60만원 절감 반영 원가표 확정'
+      },
+      {
+        id: 'p_3_2',
+        section: '3. 모델별 원가 및 잠정 단가',
+        subTitle: '3-2. 슬림형(S1·S2) 브라켓 잠정 단가 반영 및 실단가 확정 관리',
+        detail: '① S1·S2: 카메라 브라켓 120,000원 잠정 반영\n② S2: 카드발행기 브라켓 300,000원 잠정 반영\n※ 부품·장비 매입 단가 변동 시 원가표 현행화 관리',
+        schedule: '양산·발주 전 / 사업실·구매',
+        status: 'report',
+        note: '잠정 단가(12만/30만) 실제 발주 단가 확정 후 변동 시 보고 필요'
+      },
+
+      // 4. 기대 효과 및 시행 일정
+      {
+        id: 'p_4_1',
+        section: '4. 기대 효과 및 추진 일정',
+        subTitle: '4-1. 2027년 무인숙박 영업 제안 및 장비 공급 전면 시행',
+        detail: '표준화된 모델 구성과 원가를 바탕으로 영업 견적 산정, 현장 납품 범위 안내(기본 장비 vs 선택 품목 구분), 장비 발주에 일관된 기준 전면 적용',
+        schedule: '2027년~ / 전 유관부서',
+        status: 'progress',
+        note: '2027년 신규 제안 건부터 표준 제안서·발주서 적용 준비'
+      },
+      {
+        id: 'p_4_2',
+        section: '4. 기대 효과 및 추진 일정',
+        subTitle: '4-2. 경량형 AIBOX(NICE AI MANAGER) 개발·검증 및 NVR 대체 전환',
+        detail: '현재는 기존과 같이 NVR을 기본 공급하며, 경량형 AIBOX(NICE AI MANAGER) 개발 및 검증 완료 후 도입 확정 시 NVR을 대체하여 전 모델(G1/G2/S1/S2)에 기본 공급 전환',
+        schedule: '검증 완료 시 / 개발·사업실',
+        status: 'report',
+        note: 'AIBOX 검증 완료 및 도입 확정 시점 경영진 보고 및 기본 스펙 전환 필요'
       }
     ];
 
-    let appState = {
-      groups: [],
-      lastUpdated: '',
-      updatedBy: '',
-      recentChanges: []
-    };
+    let evalState = {}; // { id: { status, note } }
+    let currentSection = 'ALL';
+    let currentStatus = 'ALL';
 
-    let draftGroups = [];
-    let editingScope = 'ALL';
-    let currentCategory = 'ALL';
-    let ghConfig = { owner: '', repo: '', branch: 'main', token: '' };
-    let currentFileSha = null;
-
-    const unitLabelMap = {
-      amount: '백만원',
-      percent: '%',
-      count: '건'
-    };
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      loadGitHubConfigFromUrlOrStorage();
-      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
-        updateConnectionBadge(true);
-        await fetchFromGitHub(true);
-      } else {
-        loadLocalData();
-        renderAll();
-      }
+    window.addEventListener('DOMContentLoaded', () => {
+      loadEvalState();
+      renderAll();
     });
 
-    function loadGitHubConfigFromUrlOrStorage() {
-      const params = new URLSearchParams(window.location.search);
-      const encodedCfg = params.get('cfg');
-      if (encodedCfg) {
-        try {
-          const decoded = JSON.parse(atob(encodedCfg));
-          if (decoded.owner && decoded.repo && decoded.token) {
-            ghConfig = decoded;
-            localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
-          }
-        } catch (e) { console.error('URL 설정 파싱 오류', e); }
-      } else {
-        const saved = localStorage.getItem(GH_CONFIG_KEY);
-        if (saved) ghConfig = JSON.parse(saved);
-      }
-
-      document.getElementById('ghOwner').value = ghConfig.owner || '';
-      document.getElementById('ghRepo').value = ghConfig.repo || '';
-      document.getElementById('ghBranch').value = ghConfig.branch || 'main';
-      document.getElementById('ghToken').value = ghConfig.token || '';
-    }
-
-    function updateConnectionBadge(isConnected) {
-      const badge = document.getElementById('connectionBadge');
-      const refreshBtn = document.getElementById('refreshBtn');
-      if (isConnected) {
-        badge.textContent = `GitHub 실시간 연동 (${ghConfig.repo})`;
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
-        refreshBtn.classList.remove('hidden');
-      } else {
-        badge.textContent = '로컬 저장 모드';
-        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium';
-        refreshBtn.classList.add('hidden');
-      }
-    }
-
-    function loadLocalData() {
+    function loadEvalState() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        appState = JSON.parse(saved);
+        evalState = JSON.parse(saved);
       } else {
-        appState = {
-          groups: JSON.parse(JSON.stringify(defaultGroups)),
-          lastUpdated: new Date().toLocaleString('ko-KR'),
-          updatedBy: '2027 KIOSK·무인숙박 3대 품의 반영',
-          recentChanges: []
-        };
+        evalState = {};
+        initialProposalItems.forEach(item => {
+          evalState[item.id] = { status: item.status, note: item.note };
+        });
+        saveEvalState();
       }
     }
 
-    // 세부 과제 신호등(🟢정상 / 🟡주의 / 🔴위험) 원클릭 즉시 변경
-    async function cycleSubStatusDirect(groupId, subId) {
-      const order = ['green', 'amber', 'red'];
-      const labelMap = { green: '🟢정상', amber: '🟡주의', red: '🔴위험' };
-      const grp = appState.groups.find(g => g.id === groupId);
-      if (!grp) return;
-      const sub = grp.subtasks.find(s => s.id === subId);
-      if (!sub) return;
+    function saveEvalState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(evalState));
+    }
 
-      const oldStatus = sub.status;
-      const nextStatus = order[(order.indexOf(oldStatus) + 1) % order.length];
-      sub.status = nextStatus;
-
-      if (!appState.recentChanges) appState.recentChanges = [];
-      const existingIdx = appState.recentChanges.findIndex(c => c.subId === subId && c.field === 'status');
-      const changeEntry = {
-        groupId,
-        subId,
-        taskTitle: `${grp.title} > ${sub.title}`,
-        field: 'status',
-        fieldLabel: '상태 신호등',
-        oldVal: labelMap[oldStatus],
-        newVal: labelMap[nextStatus]
-      };
-
-      if (existingIdx >= 0) {
-        appState.recentChanges[existingIdx].newVal = labelMap[nextStatus];
-      } else {
-        appState.recentChanges.push(changeEntry);
-      }
-
-      appState.lastUpdated = new Date().toLocaleString('ko-KR');
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    function setItemStatus(id, newStatus) {
+      if (!evalState[id]) evalState[id] = { status: 'progress', note: '' };
+      evalState[id].status = newStatus;
+      saveEvalState();
       renderAll();
 
-      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
-        await pushToGitHub(1);
-      } else {
-        showToast(`[${sub.title}] 상태가 ${labelMap[nextStatus]}(으)로 변경되었습니다.`);
-      }
+      const labelMap = { done: '✅ 완료', progress: '🔄 진행중', report: '📢 보고 필요' };
+      showToast(`평가 상태가 [${labelMap[newStatus]}](으)로 변경되었습니다.`);
     }
 
-    // ==========================================
-    // 계층형 통합 / 분야별 수정 모달 로직
-    // ==========================================
-    function openBulkEditModal(scope = 'ALL') {
-      editingScope = scope;
-      const allCopy = JSON.parse(JSON.stringify(appState.groups));
-      draftGroups = scope === 'ALL' ? allCopy : allCopy.filter(g => g.category === scope);
-
-      const titleEl = document.getElementById('editModalTitle');
-      const descEl = document.getElementById('editModalDesc');
-      const addBtn = document.getElementById('addDraftGroupBtn');
-
-      if (scope === 'ALL') {
-        titleEl.textContent = '✏️ 전체 대표 과제 및 세부 과제 수정';
-        descEl.innerHTML = '대표 과제와 세부 과제를 수정·추가하고, 각 세부 과제의 <b>측정 단위(금액/진척률/건수)</b>를 선택하세요.';
-        addBtn.textContent = '+ 새 대표 과제 추가';
-      } else {
-        const iconMap = { '매출 증대': '📈', '원가 절감': '💰', '신규 프로젝트': '🚀' };
-        titleEl.textContent = `✏️ ${iconMap[scope] || ''} [${scope}] 분야 과제 수정`;
-        descEl.innerHTML = `<b>[${scope}]</b> 분야의 대표 과제와 세부 과제만 편집합니다. 다른 분야는 그대로 유지됩니다.`;
-        addBtn.textContent = `+ [${scope}] 대표 과제 추가`;
-      }
-
-      document.getElementById('editUpdaterInput').value = appState.updatedBy || '';
-      renderEditModalCards();
-      document.getElementById('bulkEditModal').classList.remove('hidden');
+    function updateItemNote(id, newNote) {
+      if (!evalState[id]) evalState[id] = { status: 'progress', note: '' };
+      evalState[id].note = newNote;
+      saveEvalState();
     }
 
-    function closeBulkEditModal() {
-      document.getElementById('bulkEditModal').classList.add('hidden');
-    }
-
-    function renderEditModalCards() {
-      const container = document.getElementById('editModalBody');
-      const totalSubs = draftGroups.reduce((acc, g) => acc + g.subtasks.length, 0);
-      document.getElementById('editTaskCountBadge').textContent = `대표 과제 ${draftGroups.length}건 · 세부 과제 ${totalSubs}건 편집 중`;
-
-      if (draftGroups.length === 0) {
-        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-xs">등록된 대표 과제가 없습니다. 우측 상단 <b>[+ 대표 과제 추가]</b> 버튼을 눌러 추가하세요.</div>`;
-        return;
-      }
-
-      container.innerHTML = draftGroups.map((grp, gIdx) => `
-        <div class="bg-white border-2 border-slate-300 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
-          <!-- 대표 과제 헤더 편집 -->
-          <div class="bg-slate-900 text-white rounded-xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="px-2 py-0.5 rounded bg-blue-500 text-[11px] font-extrabold">대표 과제 #${gIdx + 1}</span>
-                <select onchange="updateDraftGroupField(${gIdx}, 'category', this.value)" class="text-xs font-bold bg-slate-800 text-white border border-slate-600 rounded-lg px-2.5 py-1 focus:outline-blue-400">
-                  <option value="매출 증대" ${grp.category === '매출 증대' ? 'selected' : ''}>📈 매출 증대</option>
-                  <option value="원가 절감" ${grp.category === '원가 절감' ? 'selected' : ''}>💰 원가 절감</option>
-                  <option value="신규 프로젝트" ${grp.category === '신규 프로젝트' ? 'selected' : ''}>🚀 신규 프로젝트</option>
-                </select>
-              </div>
-              <div class="flex items-center gap-2">
-                <button onclick="addDraftSubtask(${gIdx})" class="px-3 py-1 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-lg transition">
-                  + 세부 과제 추가
-                </button>
-                <button onclick="removeDraftGroup(${gIdx})" class="px-2.5 py-1 bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white text-xs font-semibold rounded-lg transition">
-                  🗑️ 대표과제 삭제
-                </button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
-              <div class="md:col-span-8">
-                <label class="block text-slate-300 font-semibold mb-1">대표 과제명 (구분 옆에 표시될 큰 과제 제목)</label>
-                <input type="text" value="${escapeAttr(grp.title)}" oninput="updateDraftGroupField(${gIdx}, 'title', this.value)" class="w-full bg-slate-800 border border-slate-600 text-white rounded-lg px-3 py-2 font-bold focus:outline-blue-400">
-              </div>
-              <div class="md:col-span-4">
-                <label class="block text-slate-300 font-semibold mb-1">총괄 부서 / 담당자</label>
-                <input type="text" value="${escapeAttr(grp.owner)}" oninput="updateDraftGroupField(${gIdx}, 'owner', this.value)" class="w-full bg-slate-800 border border-slate-600 text-white rounded-lg px-3 py-2 focus:outline-blue-400">
-              </div>
-            </div>
-          </div>
-
-          <!-- 하위 세부 과제 리스트 편집 -->
-          <div class="space-y-3 pl-1 sm:pl-4 border-l-2 border-blue-200">
-            ${grp.subtasks.length === 0 ? `<div class="text-xs text-slate-400 py-4 text-center">세부 과제가 없습니다. 위 [+ 세부 과제 추가] 버튼을 눌러주세요.</div>` : ''}
-            ${grp.subtasks.map((sub, sIdx) => {
-              const mType = sub.metricType || 'amount';
-              const uText = unitLabelMap[mType] || '백만원';
-              return `
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-                  <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="text-xs font-extrabold text-blue-700">↳ 세부 ${gIdx + 1}-${sIdx + 1}</span>
-                      <select onchange="updateDraftSubField(${gIdx}, ${sIdx}, 'status', this.value)" class="text-xs font-bold border border-slate-300 rounded-lg px-2 py-1 bg-white focus:outline-blue-500">
-                        <option value="green" ${sub.status === 'green' ? 'selected' : ''}>🟢 정상</option>
-                        <option value="amber" ${sub.status === 'amber' ? 'selected' : ''}>🟡 주의</option>
-                        <option value="red" ${sub.status === 'red' ? 'selected' : ''}>🔴 위험</option>
-                      </select>
-
-                      <!-- 측정 단위 선택 드롭다운 -->
-                      <select onchange="updateDraftSubField(${gIdx}, ${sIdx}, 'metricType', this.value)" class="text-xs font-bold border border-blue-200 text-blue-800 rounded-lg px-2.5 py-1 bg-blue-50 focus:outline-blue-500">
-                        <option value="amount" ${mType === 'amount' ? 'selected' : ''}>📊 단위: 금액 (백만원)</option>
-                        <option value="percent" ${mType === 'percent' ? 'selected' : ''}>📈 단위: 진척률 (%)</option>
-                        <option value="count" ${mType === 'count' ? 'selected' : ''}>🔢 단위: 건수/대수 (건)</option>
-                      </select>
-                    </div>
-                    <button onclick="removeDraftSubtask(${gIdx}, ${sIdx})" class="text-xs font-semibold text-rose-600 hover:bg-rose-100 px-2 py-1 rounded transition">
-                      ✕ 세부과제 삭제
-                    </button>
-                  </div>
-
-                  <div class="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
-                    <div class="md:col-span-6">
-                      <label class="block font-bold text-slate-700 mb-1">세부 과제명</label>
-                      <input type="text" value="${escapeAttr(sub.title)}" oninput="updateDraftSubField(${gIdx}, ${sIdx}, 'title', this.value)" class="w-full border border-slate-300 bg-white rounded-lg px-3 py-1.5 font-semibold focus:outline-blue-500">
-                    </div>
-                    <div class="md:col-span-2">
-                      <label class="block font-bold text-slate-700 mb-1">담당자</label>
-                      <input type="text" value="${escapeAttr(sub.owner)}" oninput="updateDraftSubField(${gIdx}, ${sIdx}, 'owner', this.value)" class="w-full border border-slate-300 bg-white rounded-lg px-3 py-1.5 focus:outline-blue-500">
-                    </div>
-                    <div class="md:col-span-2">
-                      <label class="block font-bold text-blue-700 mb-1">현재 실적 (${uText})</label>
-                      <input type="number" value="${sub.actual}" oninput="updateDraftSubField(${gIdx}, ${sIdx}, 'actual', Number(this.value))" class="w-full border border-blue-300 bg-white rounded-lg px-2.5 py-1.5 font-bold text-right focus:outline-blue-500">
-                    </div>
-                    <div class="md:col-span-2">
-                      <label class="block font-bold text-slate-700 mb-1">목표치 (${uText})</label>
-                      <input type="number" value="${sub.target}" oninput="updateDraftSubField(${gIdx}, ${sIdx}, 'target', Number(this.value))" class="w-full border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-right focus:outline-blue-500">
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                    <div>
-                      <label class="block font-bold text-slate-700 mb-1">1️⃣ 이번 주 완료 (Done)</label>
-                      <textarea rows="2" oninput="updateDraftSubField(${gIdx}, ${sIdx}, 'done', this.value)" class="w-full border border-slate-300 bg-white rounded-lg p-2 leading-relaxed focus:outline-blue-500">${escapeHtml(sub.done)}</textarea>
-                    </div>
-                    <div>
-                      <label class="block font-bold text-slate-700 mb-1">2️⃣ 다음 주 액션 (Next)</label>
-                      <textarea rows="2" oninput="updateDraftSubField(${gIdx}, ${sIdx}, 'next', this.value)" class="w-full border border-slate-300 bg-white rounded-lg p-2 leading-relaxed focus:outline-blue-500">${escapeHtml(sub.next)}</textarea>
-                    </div>
-                    <div>
-                      <label class="block font-bold text-rose-700 mb-1">3️⃣ 병목 / 지원 필요 (Blocker)</label>
-                      <textarea rows="2" placeholder="없으면 비워두세요" oninput="updateDraftSubField(${gIdx}, ${sIdx}, 'blocker', this.value)" class="w-full border border-rose-200 bg-white rounded-lg p-2 leading-relaxed focus:outline-rose-500">${escapeHtml(sub.blocker)}</textarea>
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function updateDraftGroupField(gIdx, field, val) {
-      if (!draftGroups[gIdx]) return;
-      draftGroups[gIdx][field] = val;
-      if (field === 'category') renderEditModalCards();
-    }
-
-    function updateDraftSubField(gIdx, sIdx, field, val) {
-      if (!draftGroups[gIdx] || !draftGroups[gIdx].subtasks[sIdx]) return;
-      draftGroups[gIdx].subtasks[sIdx][field] = val;
-      if (field === 'metricType') {
-        // 진척률(%)로 변경 시 목표치가 0이면 자동으로 100으로 세팅해 편의성 제공
-        if (val === 'percent' && draftGroups[gIdx].subtasks[sIdx].target === 0) {
-          draftGroups[gIdx].subtasks[sIdx].target = 100;
-        }
-        renderEditModalCards();
-      }
-    }
-
-    function addDraftGroup() {
-      const defaultCat = editingScope !== 'ALL'
-        ? editingScope
-        : (currentCategory !== 'ALL' ? currentCategory : '매출 증대');
-
-      draftGroups.push({
-        id: 'grp_' + Date.now(),
-        category: defaultCat,
-        title: '새 대표 과제명을 입력하세요',
-        owner: '총괄 부서/담당자',
-        subtasks: [
-          {
-            id: 'sub_' + (Date.now() + 1),
-            title: '세부 과제 1',
-            owner: '담당자명',
-            metricType: defaultCat === '신규 프로젝트' ? 'percent' : 'amount',
-            target: defaultCat === '신규 프로젝트' ? 100 : 0,
-            actual: 0,
-            done: '',
-            next: '',
-            blocker: '',
-            status: 'green'
-          }
-        ]
-      });
-      renderEditModalCards();
-      const modalBody = document.getElementById('editModalBody');
-      modalBody.scrollTop = modalBody.scrollHeight;
-    }
-
-    function removeDraftGroup(gIdx) {
-      if (!confirm(`대표 과제 #${gIdx + 1}과 하위 세부 과제를 모두 삭제하시겠습니까?`)) return;
-      draftGroups.splice(gIdx, 1);
-      renderEditModalCards();
-    }
-
-    function addDraftSubtask(gIdx) {
-      const grp = draftGroups[gIdx];
-      if (!grp) return;
-      grp.subtasks.push({
-        id: 'sub_' + Date.now(),
-        title: '새 세부 과제명을 입력하세요',
-        owner: '담당자명',
-        metricType: grp.category === '신규 프로젝트' ? 'percent' : 'amount',
-        target: grp.category === '신규 프로젝트' ? 100 : 0,
-        actual: 0,
-        done: '',
-        next: '',
-        blocker: '',
-        status: 'green'
-      });
-      renderEditModalCards();
-    }
-
-    function removeDraftSubtask(gIdx, sIdx) {
-      if (!confirm('이 세부 과제를 삭제하시겠습니까?')) return;
-      draftGroups[gIdx].subtasks.splice(sIdx, 1);
-      renderEditModalCards();
-    }
-
-    async function commitBulkEdit() {
-      const updater = document.getElementById('editUpdaterInput').value.trim() || '담당자';
-      let mergedGroups = [];
-      if (editingScope === 'ALL') {
-        mergedGroups = draftGroups;
-      } else {
-        const untouched = appState.groups.filter(g => g.category !== editingScope);
-        mergedGroups = [...untouched, ...draftGroups];
-      }
-
-      const newDiffs = computeHierarchicalDiffs(appState.groups, mergedGroups);
-
-      appState.groups = mergedGroups;
-      appState.lastUpdated = new Date().toLocaleString('ko-KR');
-      appState.updatedBy = updater;
-      if (newDiffs.length > 0) {
-        appState.recentChanges = newDiffs;
-      }
-
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      closeBulkEditModal();
+    function resetAllEvaluations() {
+      if (!confirm('모든 항목의 평가 상태와 메모를 품의 초기 상태로 되돌리시겠습니까?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      loadEvalState();
       renderAll();
-
-      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
-        await pushToGitHub(newDiffs.length);
-      } else {
-        showToast(`✅ 저장 완료! (${newDiffs.length}건 변경 반영됨)`);
-      }
+      showToast('초기 상태로 되돌렸습니다.');
     }
 
-    function computeHierarchicalDiffs(oldGroups, newGroups) {
-      const changes = [];
-      const fieldMap = {
-        title: '세부과제명',
-        owner: '담당자',
-        metricType: '측정단위',
-        actual: '실적 수치',
-        target: '목표 수치',
-        done: '이번 주 완료',
-        next: '다음 주 액션',
-        blocker: '병목/지원 필요',
-        status: '상태 신호등'
-      };
-      const statusLabel = { green: '🟢정상', amber: '🟡주의', red: '🔴위험' };
-
-      newGroups.forEach(ng => {
-        const og = oldGroups.find(item => item.id === ng.id);
-        if (!og) {
-          changes.push({ groupId: ng.id, subId: 'all', taskTitle: ng.title, field: 'all', fieldLabel: '신규 대표과제 추가', oldVal: '-', newVal: ng.title });
-          return;
+    function setSectionFilter(sec) {
+      currentSection = sec;
+      document.querySelectorAll('.sec-tab').forEach(btn => {
+        if (btn.id === `sec-${sec}`) {
+          btn.className = 'sec-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white';
+        } else {
+          btn.className = 'sec-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200';
         }
-        if (og.title.trim() !== ng.title.trim()) {
-          changes.push({ groupId: ng.id, subId: 'group', taskTitle: ng.title, field: 'groupTitle', fieldLabel: '대표과제명', oldVal: og.title, newVal: ng.title });
-        }
-
-        ng.subtasks.forEach(ns => {
-          const os = og.subtasks.find(s => s.id === ns.id);
-          if (!os) {
-            changes.push({ groupId: ng.id, subId: ns.id, taskTitle: `${ng.title} > ${ns.title}`, field: 'all', fieldLabel: '세부과제 추가', oldVal: '-', newVal: ns.title });
-            return;
-          }
-          Object.keys(fieldMap).forEach(key => {
-            if (String(os[key] || '').trim() !== String(ns[key] || '').trim()) {
-              let oVal = os[key] || '없음';
-              let nVal = ns[key] || '없음';
-              if (key === 'status') { oVal = statusLabel[os[key]]; nVal = statusLabel[ns[key]]; }
-              if (key === 'metricType') { oVal = unitLabelMap[os[key]] || '백만원'; nVal = unitLabelMap[ns[key]] || '백만원'; }
-              changes.push({
-                groupId: ng.id,
-                subId: ns.id,
-                taskTitle: `${ng.title} > ${ns.title}`,
-                field: key,
-                fieldLabel: fieldMap[key],
-                oldVal: oVal,
-                newVal: nVal
-              });
-            }
-          });
-        });
       });
-      return changes;
+      renderTable();
     }
 
-    // GitHub API 연동
-    async function fetchFromGitHub(isInitial = false) {
-      if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
-      showToast('GitHub에서 최신 데이터를 불러오는 중...');
-      const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${DATA_FILE_PATH}?ref=${ghConfig.branch || 'main'}`;
-
-      try {
-        const res = await fetch(url, {
-          headers: {
-            'Authorization': `Bearer ${ghConfig.token}`,
-            'Accept': 'application/vnd.github+json'
-          },
-          cache: 'no-store'
-        });
-
-        if (res.status === 404) {
-          loadLocalData();
-          renderAll();
-          showToast('저장소에 데이터 파일이 없어 초기 화면을 표시합니다. 수정 후 저장 시 자동 생성됩니다.');
-          return;
+    function setStatusFilter(st) {
+      currentStatus = st;
+      document.querySelectorAll('.st-tab').forEach(btn => {
+        const isActive = btn.id === `st-${st}`;
+        if (st === 'ALL' && isActive) {
+          btn.className = 'st-tab px-2.5 py-1 text-xs font-bold rounded-md bg-slate-800 text-white';
+        } else if (btn.id === 'st-ALL') {
+          btn.className = 'st-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-100 text-slate-600';
+        } else if (btn.id === 'st-done') {
+          btn.className = isActive
+            ? 'st-tab px-2.5 py-1 text-xs font-bold rounded-md bg-emerald-600 text-white shadow-xs'
+            : 'st-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200';
+        } else if (btn.id === 'st-progress') {
+          btn.className = isActive
+            ? 'st-tab px-2.5 py-1 text-xs font-bold rounded-md bg-blue-600 text-white shadow-xs'
+            : 'st-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-blue-50 text-blue-700 border border-blue-200';
+        } else if (btn.id === 'st-report') {
+          btn.className = isActive
+            ? 'st-tab px-2.5 py-1 text-xs font-bold rounded-md bg-rose-600 text-white shadow-xs'
+            : 'st-tab px-2.5 py-1 text-xs font-semibold rounded-md bg-rose-50 text-rose-700 border border-rose-200';
         }
-
-        if (!res.ok) throw new Error(`GitHub 응답 오류 (${res.status})`);
-        const data = await res.json();
-        currentFileSha = data.sha;
-
-        const binaryStr = atob(data.content.replace(/\n/g, ''));
-        const bytes = new Uint8Array(binaryStr.length);
-        for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
-        const decodedJson = new TextDecoder('utf-8').decode(bytes);
-        const remoteState = JSON.parse(decodedJson);
-
-        const localSaved = localStorage.getItem(STORAGE_KEY);
-        if (localSaved && !isInitial && remoteState.groups) {
-          const prevState = JSON.parse(localSaved);
-          const diffs = computeHierarchicalDiffs(prevState.groups || [], remoteState.groups);
-          if (diffs.length > 0) remoteState.recentChanges = diffs;
-        }
-
-        if (remoteState.groups) {
-          appState = remoteState;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        }
-        renderAll();
-        showToast('✅ 최신 데이터 동기화 완료!');
-      } catch (err) {
-        console.error(err);
-        showToast('❌ GitHub 불러오기 실패: 설정을 확인해 주세요.');
-        loadLocalData();
-        renderAll();
-      }
-    }
-
-    async function pushToGitHub(diffCount) {
-      showToast('☁️ GitHub 저장소에 업데이트 중...');
-      const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${DATA_FILE_PATH}`;
-
-      try {
-        const getRes = await fetch(`${url}?ref=${ghConfig.branch || 'main'}`, {
-          headers: { 'Authorization': `Bearer ${ghConfig.token}` },
-          cache: 'no-store'
-        });
-        if (getRes.ok) {
-          const fileInfo = await getRes.json();
-          currentFileSha = fileInfo.sha;
-        }
-
-        const jsonStr = JSON.stringify(appState, null, 2);
-        const utf8Bytes = new TextEncoder().encode(jsonStr);
-        let binary = '';
-        utf8Bytes.forEach(b => binary += String.fromCharCode(b));
-        const base64Content = btoa(binary);
-
-        const body = {
-          message: `Update dashboard by ${appState.updatedBy} (${appState.lastUpdated})`,
-          content: base64Content,
-          branch: ghConfig.branch || 'main'
-        };
-        if (currentFileSha) body.sha = currentFileSha;
-
-        const putRes = await fetch(url, {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${ghConfig.token}`,
-            'Accept': 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(body)
-        });
-
-        if (!putRes.ok) throw new Error(`저장 실패 (${putRes.status})`);
-        const putData = await putRes.json();
-        currentFileSha = putData.content.sha;
-        showToast(`✅ GitHub 저장 완료! (${diffCount}건 변경 반영됨)`);
-      } catch (err) {
-        console.error(err);
-        showToast('❌ GitHub 저장 오류: 토큰 권한(Contents Write)을 확인하세요.');
-      }
-    }
-
-    function clearHighlights() {
-      appState.recentChanges = [];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      renderAll();
-      showToast('변경 알림 및 강조 표시를 해제했습니다.');
+      });
+      renderTable();
     }
 
     function renderAll() {
       updateKPIs();
-      renderDiffBanner();
       renderTable();
-      document.getElementById('lastUpdatedLabel').textContent =
-        appState.lastUpdated ? `최종 업데이트: ${appState.lastUpdated} (${appState.updatedBy || '-'})` : '최종 업데이트: -';
-    }
-
-    function renderDiffBanner() {
-      const banner = document.getElementById('diffAlertBanner');
-      const list = document.getElementById('diffAlertList');
-      const title = document.getElementById('diffAlertTitle');
-      const changes = appState.recentChanges || [];
-
-      if (changes.length === 0) {
-        banner.classList.add('hidden');
-        return;
-      }
-
-      banner.classList.remove('hidden');
-      title.textContent = `🔔 최근 업데이트 내역 감지 (총 ${changes.length}건 · 작성자: ${appState.updatedBy || '담당자'})`;
-      list.innerHTML = changes.map(c =>
-        `<li><b>[${escapeHtml(c.taskTitle)}]</b> ${c.fieldLabel}: <span class="line-through opacity-70">${escapeHtml(c.oldVal)}</span> → <span class="font-bold underline">${escapeHtml(c.newVal)}</span></li>`
-      ).join('');
     }
 
     function updateKPIs() {
-      const groups = appState.groups || [];
-      const allSubs = groups.flatMap(g => g.subtasks.map(s => ({ ...s, category: g.category })));
+      const total = initialProposalItems.length;
+      let done = 0, progress = 0, report = 0;
 
-      document.getElementById('totalTaskCount').textContent = `대표 ${groups.length}건 · 세부 ${allSubs.length}건`;
-
-      const green = allSubs.filter(s => s.status === 'green').length;
-      const amber = allSubs.filter(s => s.status === 'amber').length;
-      const red = allSubs.filter(s => s.status === 'red').length;
-      const blockers = allSubs.filter(s => s.blocker && s.blocker.trim() !== '').length;
-
-      document.getElementById('countGreen').textContent = green;
-      document.getElementById('countAmber').textContent = amber;
-      document.getElementById('countRed').textContent = red;
-      document.getElementById('blockerSummaryText').textContent = `병목/지원 요청 기재: ${blockers}건`;
-
-      // 분야별 금액(amount) 합산 + 진척률(percent) 평균 계산 헬퍼
-      function calcCategoryMetrics(catName) {
-        const subs = allSubs.filter(s => s.category === catName);
-        const amountSubs = subs.filter(s => (s.metricType || 'amount') === 'amount');
-        const percentSubs = subs.filter(s => s.metricType === 'percent');
-
-        const aTarget = amountSubs.reduce((acc, s) => acc + (Number(s.target) || 0), 0);
-        const aActual = amountSubs.reduce((acc, s) => acc + (Number(s.actual) || 0), 0);
-        const aRate = aTarget > 0 ? Math.round((aActual / aTarget) * 100) : 0;
-
-        const pAvg = percentSubs.length > 0
-          ? Math.round(percentSubs.reduce((acc, s) => {
-              const t = Number(s.target) || 100;
-              return acc + Math.min(((Number(s.actual) || 0) / t) * 100, 100);
-            }, 0) / percentSubs.length)
-          : null;
-
-        return { aTarget, aActual, aRate, pAvg, percentCount: percentSubs.length };
-      }
-
-      // 매출 증대
-      const sM = calcCategoryMetrics('매출 증대');
-      const sDisplayRate = sM.aTarget > 0 ? sM.aRate : (sM.pAvg !== null ? sM.pAvg : 0);
-      document.getElementById('salesRate').textContent = `${sDisplayRate}%`;
-      document.getElementById('salesActual').innerHTML = `${sM.aActual.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${sM.aTarget.toLocaleString()} 백만원</span>`;
-      document.getElementById('salesBar').style.width = `${Math.min(sDisplayRate, 100)}%`;
-      document.getElementById('salesSubInfo').textContent = sM.pAvg !== null ? `진척률형 과제(${sM.percentCount}건) 평균: ${sM.pAvg}%` : '단위: 백만원 (세부과제 자동 합산)';
-
-      // 원가 절감
-      const cM = calcCategoryMetrics('원가 절감');
-      const cDisplayRate = cM.aTarget > 0 ? cM.aRate : (cM.pAvg !== null ? cM.pAvg : 0);
-      document.getElementById('costRate').textContent = `${cDisplayRate}%`;
-      document.getElementById('costActual').innerHTML = `${cM.aActual.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${cM.aTarget.toLocaleString()} 백만원</span>`;
-      document.getElementById('costBar').style.width = `${Math.min(cDisplayRate, 100)}%`;
-      document.getElementById('costSubInfo').textContent = cM.pAvg !== null ? `진척률형 과제(${cM.percentCount}건) 평균: ${cM.pAvg}%` : '단위: 백만원 (세부과제 자동 합산)';
-
-      // 신규 프로젝트
-      const pM = calcCategoryMetrics('신규 프로젝트');
-      const pDisplayRate = pM.pAvg !== null ? pM.pAvg : pM.aRate;
-      document.getElementById('projRate').textContent = `${pDisplayRate}%`;
-      document.getElementById('projAvgText').textContent = pM.pAvg !== null ? `평균 ${pM.pAvg}%` : `${pM.aActual.toLocaleString()} / ${pM.aTarget.toLocaleString()}`;
-      document.getElementById('projBar').style.width = `${Math.min(pDisplayRate, 100)}%`;
-      document.getElementById('projSubInfo').textContent = pM.aTarget > 0 ? `금액형 과제 합계: ${pM.aActual.toLocaleString()}/${pM.aTarget.toLocaleString()} 백만원` : '세부과제 평균 달성률(%)';
-    }
-
-    function setCategoryFilter(cat) {
-      currentCategory = cat;
-      document.querySelectorAll('.cat-tab').forEach(btn => {
-        if (btn.id === `tab-${cat}`) {
-          btn.className = 'cat-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white';
-        } else {
-          btn.className = 'cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200';
-        }
+      initialProposalItems.forEach(item => {
+        const st = (evalState[item.id] && evalState[item.id].status) || item.status;
+        if (st === 'done') done++;
+        else if (st === 'report') report++;
+        else progress++;
       });
-      renderTable();
+
+      const rate = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('kpiTotal').textContent = `${total}건`;
+      document.getElementById('kpiDone').textContent = `${done}건`;
+      document.getElementById('kpiInProgress').textContent = `${progress}건`;
+      document.getElementById('kpiReport').textContent = `${report}건`;
+      document.getElementById('kpiBar').style.width = `${rate}%`;
+      document.getElementById('kpiRateText').textContent = `확정·완료율 ${rate}% (${done}/${total}건)`;
     }
 
-    function isSubCellChanged(subId, field) {
-      return (appState.recentChanges || []).some(c => c.subId === subId && (c.field === field || c.field === 'all'));
-    }
-
-    function isGroupTitleChanged(groupId) {
-      return (appState.recentChanges || []).some(c => c.groupId === groupId && (c.field === 'groupTitle' || c.field === 'all'));
-    }
-
-    // [구분] | [대표 과제명] | [세부 과제명] | [실적/목표(단위)] | [완료] | [다음] | [병목] | [상태] 통합 테이블 렌더링
     function renderTable() {
-      const tbody = document.getElementById('trackerTableBody');
-      const exceptionOnly = document.getElementById('exceptionOnlyToggle').checked;
+      const tbody = document.getElementById('proposalTableBody');
 
-      const filteredGroups = (appState.groups || []).filter(g => {
-        if (currentCategory !== 'ALL' && g.category !== currentCategory) return false;
-        if (exceptionOnly) {
-          return g.subtasks.some(s => s.status !== 'green');
-        }
+      const filtered = initialProposalItems.filter(item => {
+        const st = (evalState[item.id] && evalState[item.id].status) || item.status;
+        if (currentSection !== 'ALL' && item.section !== currentSection) return false;
+        if (currentStatus !== 'ALL' && st !== currentStatus) return false;
         return true;
       });
 
-      if (filteredGroups.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-slate-400 text-xs">조건에 해당하는 과제가 없습니다.</td></tr>`;
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-slate-400 text-xs">선택한 조건에 해당하는 세부 항목이 없습니다.</td></tr>`;
         return;
       }
 
-      const catBadge = {
-        '매출 증대': { icon: '📈', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
-        '원가 절감': { icon: '💰', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-        '신규 프로젝트': { icon: '🚀', cls: 'bg-purple-50 text-purple-700 border-purple-200' }
+      // 동일 조항(section)은 rowspan으로 깔끔하게 묶어 가독성 극대화
+      const sectionCounts = {};
+      filtered.forEach(item => {
+        sectionCounts[item.section] = (sectionCounts[item.section] || 0) + 1;
+      });
+      const renderedSections = {};
+
+      const sectionColors = {
+        '1. 개요 및 모델 표준화': 'bg-slate-100 text-slate-800 border-slate-300',
+        '2. 제품 구성 및 공급 기준': 'bg-blue-50 text-blue-800 border-blue-200',
+        '3. 모델별 원가 및 잠정 단가': 'bg-emerald-50 text-emerald-800 border-emerald-200',
+        '4. 기대 효과 및 추진 일정': 'bg-purple-50 text-purple-800 border-purple-200'
       };
 
-      const statusBadge = {
-        green: { icon: '🟢', label: '정상', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-        amber: { icon: '🟡', label: '주의', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-        red: { icon: '🔴', label: '위험', cls: 'bg-rose-50 text-rose-800 border-rose-200' }
-      };
+      let html = '';
+      filtered.forEach((item, idx) => {
+        const currentEval = evalState[item.id] || { status: item.status, note: item.note };
+        const st = currentEval.status;
+        const isFirstInSection = !renderedSections[item.section];
+        const topBorder = isFirstInSection && idx > 0 ? 'border-t-2 border-t-slate-300' : '';
 
-      let rowsHtml = '';
+        const rowBg = st === 'report' ? 'bg-rose-50/30' : (st === 'done' ? 'bg-emerald-50/15' : 'bg-white');
 
-      filteredGroups.forEach((grp, gIdx) => {
-        const cat = catBadge[grp.category] || { icon: '📌', cls: 'bg-slate-100 text-slate-700 border-slate-200' };
-        const visibleSubs = exceptionOnly ? grp.subtasks.filter(s => s.status !== 'green') : grp.subtasks;
-        const rowSpanCount = visibleSubs.length;
-        const gTitleChanged = isGroupTitleChanged(grp.id);
+        html += `<tr class="${rowBg} hover:bg-slate-50/90 align-top ${topBorder}">`;
 
-        visibleSubs.forEach((sub, sIdx) => {
-          const st = statusBadge[sub.status] || statusBadge.green;
-          const mType = sub.metricType || 'amount';
-          const uLabel = unitLabelMap[mType] || '백만원';
-          const ratePct = sub.target > 0 ? Math.round((Number(sub.actual) / Number(sub.target)) * 100) : null;
-
-          const cTitle = isSubCellChanged(sub.id, 'title') || isSubCellChanged(sub.id, 'owner');
-          const cActual = isSubCellChanged(sub.id, 'actual') || isSubCellChanged(sub.id, 'target') || isSubCellChanged(sub.id, 'metricType');
-          const cDone = isSubCellChanged(sub.id, 'done');
-          const cNext = isSubCellChanged(sub.id, 'next');
-          const cBlocker = isSubCellChanged(sub.id, 'blocker');
-          const cStatus = isSubCellChanged(sub.id, 'status');
-
-          const isGroupTopBorder = sIdx === 0 && gIdx > 0 ? 'border-t-2 border-t-slate-300' : '';
-
-          rowsHtml += `<tr class="hover:bg-slate-50/70 align-top ${isGroupTopBorder}">`;
-
-          // 첫 번째 세부 과제 행에서만 [구분]과 [대표 과제명]을 rowspan으로 병합해 한눈에 묶어 보여줌
-          if (sIdx === 0) {
-            rowsHtml += `
-              <td rowspan="${rowSpanCount}" class="py-3.5 px-3 bg-white border-r border-slate-100 align-top">
-                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-md border ${cat.cls}">
-                  ${cat.icon} ${escapeHtml(grp.category)}
-                </span>
-              </td>
-              <td rowspan="${rowSpanCount}" class="py-3.5 px-3 bg-slate-50/50 border-r border-slate-200 align-top">
-                <div class="${gTitleChanged ? 'changed-highlight' : ''}">
-                  ${gTitleChanged ? '<span class="new-badge">NEW</span><br>' : ''}
-                  <div class="font-extrabold text-slate-900 leading-snug text-[13px]">${escapeHtml(grp.title)}</div>
-                  <div class="text-[11px] text-slate-500 mt-1.5">${escapeHtml(grp.owner)}</div>
-                  <div class="inline-block mt-2 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200/70 text-slate-700">
-                    세부 ${grp.subtasks.length}건
-                  </div>
-                </div>
-              </td>
-            `;
-          }
-
-          // 세부 과제 열 및 나머지 3줄 트래킹 열
-          rowsHtml += `
-            <td class="py-3.5 px-3">
-              <div class="${cTitle ? 'changed-highlight' : ''}">
-                ${cTitle ? '<span class="new-badge">NEW</span><br>' : ''}
-                <div class="font-bold text-slate-900 leading-snug">
-                  <span class="text-blue-600 font-extrabold mr-1">•</span>${escapeHtml(sub.title)}
-                </div>
-                <div class="text-[11px] text-slate-500 mt-1 pl-2.5">${escapeHtml(sub.owner)}</div>
-              </div>
+        if (isFirstInSection) {
+          renderedSections[item.section] = true;
+          const badgeCls = sectionColors[item.section] || 'bg-slate-100 text-slate-800 border-slate-200';
+          html += `
+            <td rowspan="${sectionCounts[item.section]}" class="py-4 px-4 bg-white border-r border-slate-200 align-top">
+              <span class="inline-block text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border leading-snug ${badgeCls}">
+                ${escapeHtml(item.section)}
+              </span>
+              <div class="text-[11px] text-slate-400 mt-2 pl-1">세부 ${sectionCounts[item.section]}개 항목</div>
             </td>
-            <td class="py-3.5 px-3 text-right">
-              <div class="${cActual ? 'changed-highlight inline-block' : ''}">
-                ${cActual ? '<div class="new-badge">NEW</div>' : ''}
-                <div class="font-extrabold text-slate-900 text-[13px]">
-                  ${Number(sub.actual).toLocaleString()}${mType === 'percent' ? '%' : ''}
-                  <span class="text-slate-400 font-normal text-xs">/ ${Number(sub.target).toLocaleString()}${mType === 'percent' ? '%' : ''}</span>
-                </div>
-                <div class="flex items-center justify-end gap-1 mt-1">
-                  <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">${uLabel}</span>
-                  ${ratePct !== null && mType !== 'percent' ? `<span class="text-[10px] font-bold text-blue-600">(${ratePct}%)</span>` : ''}
-                </div>
-              </div>
-            </td>
-            <td class="py-3.5 px-3">
-              <div class="text-slate-700 leading-relaxed whitespace-pre-line ${cDone ? 'changed-highlight' : ''}">
-                ${cDone ? '<span class="new-badge">NEW</span><br>' : ''}${escapeHtml(sub.done) || '<span class="text-slate-300">-</span>'}
-              </div>
-            </td>
-            <td class="py-3.5 px-3">
-              <div class="text-slate-700 leading-relaxed whitespace-pre-line ${cNext ? 'changed-highlight' : ''}">
-                ${cNext ? '<span class="new-badge">NEW</span><br>' : ''}${escapeHtml(sub.next) || '<span class="text-slate-300">-</span>'}
-              </div>
-            </td>
-            <td class="py-3.5 px-3">
-              <div class="leading-relaxed whitespace-pre-line ${sub.blocker ? 'text-rose-700 font-medium bg-rose-50/60 p-2 rounded-lg border border-rose-100' : 'text-slate-300'} ${cBlocker ? 'changed-highlight' : ''}">
-                ${cBlocker ? '<span class="new-badge">NEW</span><br>' : ''}${escapeHtml(sub.blocker) || '특이사항 없음'}
-              </div>
-            </td>
-            <td class="py-3.5 px-3 text-center">
-              <div class="${cStatus ? 'changed-highlight inline-block' : ''}">
-                ${cStatus ? '<div class="new-badge">NEW</div><br>' : ''}
-                <button onclick="cycleSubStatusDirect('${grp.id}', '${sub.id}')" title="클릭하여 상태 즉시 변경 (정상 → 주의 → 위험)" class="status-btn inline-block px-2.5 py-1 rounded-full border text-[11px] font-bold ${st.cls}">
-                  ${st.icon} ${st.label}
-                </button>
-              </div>
-            </td>
-          </tr>`;
-        });
+          `;
+        }
+
+        const btnDoneCls = st === 'done'
+          ? 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs'
+          : 'bg-white text-slate-500 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700';
+
+        const btnProgCls = st === 'progress'
+          ? 'bg-blue-600 text-white border-blue-600 font-bold shadow-xs'
+          : 'bg-white text-slate-500 border-slate-200 hover:bg-blue-50 hover:text-blue-700';
+
+        const btnRepCls = st === 'report'
+          ? 'bg-rose-600 text-white border-rose-600 font-bold shadow-xs'
+          : 'bg-white text-slate-500 border-slate-200 hover:bg-rose-50 hover:text-rose-700';
+
+        html += `
+          <td class="py-4 px-4">
+            <div class="font-extrabold text-slate-900 leading-snug text-[13px]">${escapeHtml(item.subTitle)}</div>
+          </td>
+          <td class="py-4 px-4">
+            <div class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(item.detail)}</div>
+          </td>
+          <td class="py-4 px-4">
+            <span class="inline-block text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-1 rounded leading-snug">
+              ${escapeHtml(item.schedule)}
+            </span>
+          </td>
+          <td class="py-4 px-4">
+            <div class="flex items-center justify-center gap-1.5">
+              <button onclick="setItemStatus('${item.id}', 'done')" class="eval-btn flex-1 py-1.5 px-2 rounded-lg border text-[11px] ${btnDoneCls}">
+                ✅ 완료
+              </button>
+              <button onclick="setItemStatus('${item.id}', 'progress')" class="eval-btn flex-1 py-1.5 px-2 rounded-lg border text-[11px] ${btnProgCls}">
+                🔄 진행중
+              </button>
+              <button onclick="setItemStatus('${item.id}', 'report')" class="eval-btn flex-1 py-1.5 px-2 rounded-lg border text-[11px] ${btnRepCls}">
+                📢 보고 필요
+              </button>
+            </div>
+            <input
+              type="text"
+              value="${escapeAttr(currentEval.note || '')}"
+              oninput="updateItemNote('${item.id}', this.value)"
+              placeholder="평가 메모 / 보고 사유 입력..."
+              class="mt-2 w-full text-[11px] border ${st === 'report' ? 'border-rose-300 bg-rose-50/60 text-rose-900 font-medium' : 'border-slate-200 bg-slate-50/70 text-slate-700'} rounded-lg px-2.5 py-1.5 focus:outline-blue-500 focus:bg-white"
+            />
+          </td>
+        </tr>`;
       });
 
-      tbody.innerHTML = rowsHtml;
+      tbody.innerHTML = html;
     }
 
-    function openGitHubModal() { document.getElementById('githubModal').classList.remove('hidden'); }
-    function closeGitHubModal() { document.getElementById('githubModal').classList.add('hidden'); }
-
-    async function saveGitHubConfig() {
-      ghConfig = {
-        owner: document.getElementById('ghOwner').value.trim(),
-        repo: document.getElementById('ghRepo').value.trim(),
-        branch: document.getElementById('ghBranch').value.trim() || 'main',
-        token: document.getElementById('ghToken').value.trim()
-      };
-      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
-      closeGitHubModal();
-      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
-        updateConnectionBadge(true);
-        await fetchFromGitHub(false);
-      } else {
-        updateConnectionBadge(false);
-      }
-    }
-
-    function copyShareableUrl() {
-      const owner = document.getElementById('ghOwner').value.trim();
-      const repo = document.getElementById('ghRepo').value.trim();
-      const branch = document.getElementById('ghBranch').value.trim() || 'main';
-      const token = document.getElementById('ghToken').value.trim();
-
-      if (!owner || !repo || !token) {
-        alert('사용자명, 저장소 이름, 토큰을 먼저 입력해 주세요.');
-        return;
-      }
-      const payload = btoa(JSON.stringify({ owner, repo, branch, token }));
-      const baseUrl = window.location.origin + window.location.pathname;
-      const shareUrl = `${baseUrl}?cfg=${payload}`;
-
-      navigator.clipboard.writeText(shareUrl).then(() => {
-        showToast('🔗 팀원 공유용 자동연동 링크가 클립보드에 복사되었습니다!');
-      });
-    }
-
-    function openSummaryModal() {
+    function openReportModal() {
       const today = new Date().toLocaleDateString('ko-KR');
-      const salesRate = document.getElementById('salesRate').textContent;
-      const costRate = document.getElementById('costRate').textContent;
-      const projRate = document.getElementById('projRate').textContent;
+      const doneItems = [];
+      const progItems = [];
+      const repItems = [];
 
-      const issueLines = [];
-      (appState.groups || []).forEach(grp => {
-        grp.subtasks.forEach(sub => {
-          if (sub.status !== 'green' || (sub.blocker && sub.blocker.trim() !== '')) {
-            const stIcon = sub.status === 'red' ? '🔴위험' : sub.status === 'amber' ? '🟡주의' : '🟢정상';
-            issueLines.push(`- [${stIcon}] ${grp.category} | ${grp.title} > ${sub.title} (${sub.owner})\n  · 병목/지원요청: ${sub.blocker || '일정 지연 주의'}\n  · 차주 대응: ${sub.next}`);
-          }
-        });
+      initialProposalItems.forEach(item => {
+        const ev = evalState[item.id] || { status: item.status, note: item.note };
+        const line = `- [${item.section}] ${item.subTitle}${ev.note ? `\n  · 메모: ${ev.note}` : ''}`;
+        if (ev.status === 'done') doneItems.push(line);
+        else if (ev.status === 'report') repItems.push(line);
+        else progItems.push(line);
       });
 
-      const report = `[주간 사업계획 사후관리 1P 핵심 요약] (${today})
+      const report = `[2027년도 무인운영(무인숙박 H/W) 제품 정형화 이행 점검 보고] (${today})
 
-1. 분야별 핵심 지표 달성 현황
-- 📈 매출 증대 달성률: ${salesRate} (${document.getElementById('salesActual').innerText})
-- 💰 원가 절감 확정률: ${costRate} (${document.getElementById('costActual').innerText})
-- 🚀 신규 프로젝트 진척률: ${projRate}
+■ 전체 요약: 총 ${initialProposalItems.length}개 세부 항목 중 [완료 ${doneItems.length}건 / 진행중 ${progItems.length}건 / 보고 필요 ${repItems.length}건]
 
-2. 중점 관리 및 지원 필요 사항 (주의/위험 및 병목 이슈)
-${issueLines.length > 0 ? issueLines.join('\n') : '- 현재 특이 병목 사항 없이 전 세부과제 정상(🟢) 순항 중'}
+1. 📢 보고 및 의사결정 필요 항목 (${repItems.length}건)
+${repItems.length > 0 ? repItems.join('\n') : '- 해당 사항 없음'}
 
-3. 차주 사후관리 계획
-- 상기 병목 세부과제 유관 부서 협조 조율 및 선행 지표 점검 진행 예정`;
+2. 🔄 현재 진행중인 후속 추진 항목 (${progItems.length}건)
+${progItems.length > 0 ? progItems.join('\n') : '- 해당 사항 없음'}
 
-      document.getElementById('summaryOutput').value = report;
-      document.getElementById('summaryModal').classList.remove('hidden');
+3. ✅ 품의 확정 및 완료 항목 (${doneItems.length}건)
+${doneItems.length > 0 ? doneItems.join('\n') : '- 해당 사항 없음'}`;
+
+      document.getElementById('reportOutput').value = report;
+      document.getElementById('reportModal').classList.remove('hidden');
     }
 
-    function closeSummaryModal() { document.getElementById('summaryModal').classList.add('hidden'); }
+    function closeReportModal() { document.getElementById('reportModal').classList.add('hidden'); }
 
-    function copySummaryText() {
-      const text = document.getElementById('summaryOutput').value;
+    function copyReportText() {
+      const text = document.getElementById('reportOutput').value;
       navigator.clipboard.writeText(text).then(() => {
-        showToast('📄 경영진 보고용 1P 요약이 복사되었습니다!');
+        showToast('📄 이행 점검 및 보고 요약이 클립보드에 복사되었습니다!');
       });
     }
 
     function escapeHtml(str) {
       if (!str) return '';
-      return String(str).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function escapeAttr(str) {
       if (!str) return '';
-      return String(str).replace(/&/g, '&').replace(/"/g, '"').replace(/</g, '<').replace(/>/g, '>');
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('translate-y-20', 'opacity-0');
-      setTimeout(() => el.classList.add('translate-y-20', 'opacity-0'), 3200);
+      setTimeout(() => el.classList.add('translate-y-20', 'opacity-0'), 2800);
     }
   </script>
 </body>
