@@ -23,23 +23,18 @@
         <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-extrabold text-base shrink-0">27</div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">2027 무인솔루션사업실 핵심 품의 알림 & 사후관리</h1>
-          <p class="text-xs text-slate-500 hidden sm:block">기존 4대 품의 원문 보존 · 신규 품의 등록 · 당일/당주/당월 이메일 브리핑 발송</p>
+          <p class="text-xs text-slate-500 hidden sm:block">기존 4대 품의 원문 보존 · 신규 품의 등록 · 다중 수신자 일괄 브리핑 발송</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap justify-end">
-        <!-- 이메일 수신 주소 입력 & 발송 바 -->
-        <div class="flex items-center bg-slate-100 border border-slate-300 rounded-lg p-1 gap-1">
-          <span class="text-[11px] font-bold text-slate-600 pl-2 shrink-0">📧</span>
-          <input
-            type="email"
-            id="recipientEmailInput"
-            oninput="saveRecipientEmail(this.value)"
-            placeholder="알림 받을 이메일 입력"
-            class="bg-white text-xs text-slate-800 border border-slate-200 rounded px-2.5 py-1.5 w-44 sm:w-52 focus:outline-blue-600"
-          />
+        <!-- 다중 수신자 관리 & 일괄 발송 바 -->
+        <div class="flex items-center bg-slate-100 border border-slate-300 rounded-lg p-1 gap-1.5">
+          <button onclick="openRecipientModal()" class="px-2.5 py-1.5 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-md transition flex items-center gap-1">
+            👥 수신자 관리 <span id="headerRecipientCount" class="px-1.5 py-0.2 bg-blue-100 text-blue-800 rounded-full text-[10px] font-extrabold">0명</span>
+          </button>
           <button onclick="openEmailBriefingModal()" class="px-3 py-1.5 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md shadow-2xs transition shrink-0">
-            📨 알림 메일 발송
+            📨 일괄 알림 메일 발송
           </button>
         </div>
 
@@ -58,14 +53,14 @@
 
   <main class="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
 
-    <!-- 이메일 자동 발송 유도 배너 (수신 이메일이 입력되어 있고 오늘 확인 항목이 있을 때 표시) -->
+    <!-- 이메일 일괄 발송 유도 배너 -->
     <div id="emailQuickBanner" class="hidden bg-emerald-900 text-white rounded-xl px-4 py-3 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-emerald-700">
       <div class="text-xs flex items-center gap-2 flex-wrap">
-        <span class="px-2 py-0.5 rounded bg-emerald-400 text-emerald-950 font-extrabold text-[11px]">EMAIL REMINDER</span>
-        <span id="emailBannerText" class="font-semibold">오늘 확인할 품의 관리 사항이 있습니다.</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-400 text-emerald-950 font-extrabold text-[11px]">GROUP REMINDER</span>
+        <span id="emailBannerText" class="font-semibold">등록된 수신자에게 발송할 당일 품의 관리 사항이 있습니다.</span>
       </div>
       <button onclick="openEmailBriefingModal()" class="px-3.5 py-1.5 bg-white text-emerald-950 hover:bg-emerald-50 font-extrabold text-xs rounded-lg transition self-start sm:self-center shrink-0">
-        ✉️ 당일·당주·당월 내용 바로 메일 보내기 →
+        ✉️ 등록된 전체 인원에게 일괄 발송 →
       </button>
     </div>
 
@@ -323,31 +318,63 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 이메일 발송 미리보기 & 원클릭 발송 모달 (당일 / 당주 / 당월 항목 자동 구성) -->
+  <!-- 다중 수신자 등록 & 관리 모달 -->
+  <!-- ===================================================================== -->
+  <div id="recipientModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">👥 품의 알림 수신자 목록 관리</h3>
+          <p class="text-xs text-slate-500 mt-0.5">등록해 두면 '일괄 알림 메일 발송' 시 모든 수신자에게 한 번에 발송됩니다.</p>
+        </div>
+        <button onclick="closeRecipientModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <input type="text" id="newRecipName" placeholder="이름 / 직급 (예: 장성훈 팀장)" class="sm:col-span-4 border border-slate-300 bg-white rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-blue-600" />
+        <input type="email" id="newRecipEmail" placeholder="이메일 주소 (예: user@niceinfra.co.kr)" class="sm:col-span-6 border border-slate-300 bg-white rounded-lg px-2.5 py-2 text-xs font-semibold focus:outline-blue-600" onkeydown="if(event.key==='Enter') addRecipient()" />
+        <button onclick="addRecipient()" class="sm:col-span-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg py-2 text-xs transition">+ 추가</button>
+      </div>
+
+      <div class="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl" id="recipientListContainer">
+        <!-- JS 동적 렌더링 -->
+      </div>
+
+      <div class="flex justify-between items-center pt-2">
+        <span class="text-[11px] text-slate-400">※ 여러 명 일괄 붙여넣기 시 쉼표(,)로 구분해 입력 가능</span>
+        <button onclick="closeRecipientModal()" class="px-4 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg">확인 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 이메일 발송 미리보기 & 일괄 발송 모달 (당일 / 당주 / 당월 항목 자동 구성) -->
   <!-- ===================================================================== -->
   <div id="emailBriefingModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900">📨 당일 · 당주 · 당월 품의 관리 알림 메일 발송</h3>
-          <p class="text-xs text-slate-500 mt-0.5">선택하신 기준일 기준으로 확인·관리해야 할 당일/당주/당월 항목이 자동 생성되었습니다.</p>
+          <h3 class="text-base font-extrabold text-slate-900">📨 다중 수신자 일괄 알림 메일 발송 (당일 · 당주 · 당월)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">선택된 수신자 전원에게 기준 날짜의 당일/당주/당월 확인 항목이 자동 작성되어 발송됩니다.</p>
         </div>
         <button onclick="closeEmailBriefingModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">받는 사람 이메일 주소 <span class="text-rose-500">*</span></label>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-bold text-slate-700">받는 사람 (일괄 수신자) <span class="text-rose-500">*</span></label>
+            <button onclick="closeEmailBriefingModal(); openRecipientModal();" class="text-[11px] font-bold text-blue-600 hover:underline">+ 수신자 추가/편집</button>
+          </div>
           <input
-            type="email"
+            type="text"
             id="modalEmailTo"
-            oninput="syncModalEmailToHeader(this.value)"
-            placeholder="예: manager@niceinfra.co.kr"
+            placeholder="수신자 관리에서 등록하거나 쉼표(,)로 구분해 입력"
             class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold focus:outline-emerald-600"
           />
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">발송 기준 날짜 (당일·당주·당월 기준)</label>
+          <label class="block font-bold text-slate-700 mb-1">발송 기준 날짜</label>
           <input
             type="date"
             id="modalEmailDate"
@@ -369,23 +396,23 @@
       <div class="text-xs">
         <div class="flex items-center justify-between mb-1">
           <label class="font-bold text-slate-700">메일 본문 (당일 · 당주 · 당월 관리 항목 자동 요약)</label>
-          <span class="text-[11px] text-slate-400">필요 시 발송 전 직접 내용을 덧붙이실 수 있습니다</span>
+          <span class="text-[11px] text-slate-400">발송 전 직접 수정 가능</span>
         </div>
         <textarea
           id="modalEmailBody"
-          rows="14"
+          rows="13"
           class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-slate-800 leading-relaxed focus:outline-emerald-600"
         ></textarea>
       </div>
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-slate-100">
         <button onclick="copyEmailAll()" class="px-3.5 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
-          📋 제목+본문 복사 (사내 웹메일 붙여넣기용)
+          📋 수신자+제목+본문 복사 (사내 웹메일 붙여넣기용)
         </button>
         <div class="flex items-center gap-2 justify-end">
           <button onclick="closeEmailBriefingModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">닫기</button>
           <button onclick="triggerMailtoSend()" class="px-5 py-2 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition">
-            ✉️ 기본 메일 앱으로 즉시 발송
+            ✉️ 기본 메일 앱으로 일괄 발송
           </button>
         </div>
       </div>
@@ -449,11 +476,10 @@
   <script>
     const EVAL_STORAGE_KEY = 'unmanned_proposals_eval_state_v3';
     const CUSTOM_PROPOSALS_KEY = 'unmanned_custom_proposals_v1';
-    const RECIPIENT_EMAIL_KEY = 'unmanned_recipient_email_v1';
+    const RECIPIENT_LIST_KEY = 'unmanned_recipient_list_v1';
 
     // [고정 원본] 기존 4대 핵심 품의 (내용 수정 불가)
     const baseProposalItems = [
-      // ① 2027 KIOSK 주력 신품 가격 정책
       {
         id: 'p1_1',
         isCustom: false,
@@ -490,8 +516,6 @@
         status: 'progress',
         note: '매월 말일 권역별 납품 건 운송비 손익 모니터링'
       },
-
-      // ② 2027 KIOSK 회수 중고기기 상품화
       {
         id: 'p2_1',
         isCustom: false,
@@ -540,8 +564,6 @@
         status: 'report',
         note: '월별 회수·출하 실적 및 K24 리퍼 손익 보고 필요'
       },
-
-      // ③ 2027 무인숙박 H/W 제품 정형화
       {
         id: 'p3_1',
         isCustom: false,
@@ -602,8 +624,6 @@
         status: 'report',
         note: 'AIBOX 검증 완료 시점 및 브라켓 실단가 확정 시 보고 필요'
       },
-
-      // ④ 통합무인운영 모바일 앱 고도화 개발
       {
         id: 'p4_1',
         isCustom: false,
@@ -680,6 +700,7 @@
 
     let customProposalItems = [];
     let evalState = {};
+    let recipientList = [];
     let currentProposal = 'ALL';
     let currentStatus = 'ALL';
     let isRefExpanded = true;
@@ -696,8 +717,8 @@
     }
 
     function loadData() {
-      const savedEmail = localStorage.getItem(RECIPIENT_EMAIL_KEY) || '';
-      document.getElementById('recipientEmailInput').value = savedEmail;
+      const savedRecipients = localStorage.getItem(RECIPIENT_LIST_KEY);
+      recipientList = savedRecipients ? JSON.parse(savedRecipients) : [];
 
       const savedCustom = localStorage.getItem(CUSTOM_PROPOSALS_KEY);
       customProposalItems = savedCustom ? JSON.parse(savedCustom) : [];
@@ -711,6 +732,7 @@
         }
       });
       saveEvalState();
+      updateRecipientHeaderBadge();
     }
 
     function saveEvalState() {
@@ -721,27 +743,115 @@
       localStorage.setItem(CUSTOM_PROPOSALS_KEY, JSON.stringify(customProposalItems));
     }
 
-    function saveRecipientEmail(val) {
-      localStorage.setItem(RECIPIENT_EMAIL_KEY, val.trim());
+    function saveRecipients() {
+      localStorage.setItem(RECIPIENT_LIST_KEY, JSON.stringify(recipientList));
+      updateRecipientHeaderBadge();
       updateEmailQuickBanner();
     }
 
+    function updateRecipientHeaderBadge() {
+      const activeCount = recipientList.filter(r => r.active !== false).length;
+      document.getElementById('headerRecipientCount').textContent = `${activeCount}명`;
+    }
+
+    // =========================================================================
+    // 다중 수신자 관리 모달
+    // =========================================================================
+    function openRecipientModal() {
+      renderRecipientList();
+      document.getElementById('recipientModal').classList.remove('hidden');
+    }
+
+    function closeRecipientModal() {
+      document.getElementById('recipientModal').classList.add('hidden');
+    }
+
+    function addRecipient() {
+      const nameInput = document.getElementById('newRecipName');
+      const emailInput = document.getElementById('newRecipEmail');
+      const rawName = nameInput.value.trim();
+      const rawEmails = emailInput.value.split(',').map(e => e.trim()).filter(Boolean);
+
+      if (rawEmails.length === 0) {
+        alert('이메일 주소를 입력해 주세요.');
+        emailInput.focus();
+        return;
+      }
+
+      rawEmails.forEach(email => {
+        if (!recipientList.some(r => r.email === email)) {
+          recipientList.push({
+            id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: rawName || email.split('@')[0],
+            email: email,
+            active: true
+          });
+        }
+      });
+
+      nameInput.value = '';
+      emailInput.value = '';
+      saveRecipients();
+      renderRecipientList();
+      showToast(`👥 수신자 ${rawEmails.length}명이 등록되었습니다.`);
+    }
+
+    function toggleRecipientActive(id) {
+      const target = recipientList.find(r => r.id === id);
+      if (target) {
+        target.active = target.active === false ? true : false;
+        saveRecipients();
+        renderRecipientList();
+      }
+    }
+
+    function removeRecipient(id) {
+      recipientList = recipientList.filter(r => r.id !== id);
+      saveRecipients();
+      renderRecipientList();
+    }
+
+    function renderRecipientList() {
+      const container = document.getElementById('recipientListContainer');
+      if (recipientList.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">등록된 수신자가 없습니다. 위 입력창에서 이름과 이메일 주소를 추가해 주세요.</div>`;
+        return;
+      }
+
+      container.innerHTML = recipientList.map(r => {
+        const isChecked = r.active !== false;
+        return `
+          <div class="flex items-center justify-between px-3.5 py-2.5 text-xs ${isChecked ? 'bg-white' : 'bg-slate-50 opacity-60'}">
+            <label class="flex items-center gap-2.5 cursor-pointer flex-1">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleRecipientActive('${r.id}')" class="rounded text-blue-600 focus:ring-blue-500" />
+              <div>
+                <span class="font-bold text-slate-900">${escapeHtml(r.name)}</span>
+                <span class="text-slate-500 ml-1.5 font-mono">${escapeHtml(r.email)}</span>
+              </div>
+            </label>
+            <button onclick="removeRecipient('${r.id}')" class="text-slate-400 hover:text-rose-600 text-xs font-bold px-2 py-1">삭제</button>
+          </div>
+        `;
+      }).join('');
+    }
+
     function updateEmailQuickBanner() {
-      const email = (localStorage.getItem(RECIPIENT_EMAIL_KEY) || '').trim();
+      const activeRecipients = recipientList.filter(r => r.active !== false);
       const banner = document.getElementById('emailQuickBanner');
       const { todayAlerts } = getScheduleAlerts(simulatedDate);
 
-      if (email && todayAlerts.length > 0) {
+      if (activeRecipients.length > 0 && todayAlerts.length > 0) {
         banner.classList.remove('hidden');
+        const namesPreview = activeRecipients.slice(0, 3).map(r => r.name).join(', ') + (activeRecipients.length > 3 ? ` 외 ${activeRecipients.length - 3}명` : '');
         document.getElementById('emailBannerText').textContent =
-          `[${email}] 앞으로 발송할 당일 확인 항목 ${todayAlerts.length}건 및 당주·당월 품의 관리 내역이 준비되어 있습니다.`;
+          `등록된 수신자 [${namesPreview}](총 ${activeRecipients.length}명)에게 발송할 당일 확인 항목 ${todayAlerts.length}건이 있습니다.`;
       } else {
         banner.classList.add('hidden');
       }
     }
 
     // =========================================================================
-    // 당일 · 당주 · 당월 이메일 알림 자동 생성 및 발송 모달
+    // 당일 · 당주 · 당월 이메일 알림 자동 생성 및 일괄 발송 모달
     // =========================================================================
     function formatDateYMD(dateObj) {
       const y = dateObj.getFullYear();
@@ -760,7 +870,6 @@
 
       const { todayAlerts, weekAlerts, monthAlerts } = getScheduleAlerts(targetDate);
 
-      // 현재 '보고 필요'로 체크된 항목 추출
       const allItems = getAllItems();
       const reportItems = allItems.filter(item => {
         const st = (evalState[item.id] && evalState[item.id].status) || item.status;
@@ -789,7 +898,7 @@
         : '• 현재 별도 보고 필요 항목 없음';
 
       const body = `안녕하세요,
-${dateLabel} 기준으로 확인 및 관리해야 할 핵심 품의 이행·정기 점검 사항을 안내드립니다.
+${dateLabel} 기준으로 확인 및 관리해야 할 핵심 품의 이행·정기 점검 사항을 공유드립니다.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 1. 🔥 [당일 / Today] 즉시 확인 및 실행 항목 (${todayAlerts.length}건)
@@ -817,8 +926,8 @@ ${reportLines}
     }
 
     function openEmailBriefingModal() {
-      const savedEmail = document.getElementById('recipientEmailInput').value.trim();
-      document.getElementById('modalEmailTo').value = savedEmail;
+      const activeEmails = recipientList.filter(r => r.active !== false).map(r => r.email).join(', ');
+      document.getElementById('modalEmailTo').value = activeEmails;
       document.getElementById('modalEmailDate').value = formatDateYMD(simulatedDate);
 
       const { subject, body } = buildEmailContentForDate(simulatedDate);
@@ -832,11 +941,6 @@ ${reportLines}
       document.getElementById('emailBriefingModal').classList.add('hidden');
     }
 
-    function syncModalEmailToHeader(val) {
-      document.getElementById('recipientEmailInput').value = val;
-      saveRecipientEmail(val);
-    }
-
     function onModalEmailDateChange(dateStr) {
       if (!dateStr) return;
       const [y, m, d] = dateStr.split('-').map(Number);
@@ -847,30 +951,30 @@ ${reportLines}
     }
 
     function triggerMailtoSend() {
-      const to = document.getElementById('modalEmailTo').value.trim();
-      if (!to) {
-        alert('받는 사람 이메일 주소를 먼저 입력해 주세요.');
+      const toRaw = document.getElementById('modalEmailTo').value.trim();
+      if (!toRaw) {
+        alert('받는 사람 이메일 주소를 입력하거나 [수신자 관리]에서 추가해 주세요.');
         document.getElementById('modalEmailTo').focus();
         return;
       }
-      saveRecipientEmail(to);
 
+      const emails = toRaw.split(',').map(e => e.trim()).filter(Boolean);
       const subject = document.getElementById('modalEmailSubject').value;
       const body = document.getElementById('modalEmailBody').value;
 
-      const mailtoUrl = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const mailtoUrl = `mailto:${emails.map(e => encodeURIComponent(e)).join(',')}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
       window.location.href = mailtoUrl;
-      showToast(`✉️ [${to}] 앞으로 메일 발송 창을 열었습니다.`);
+      showToast(`✉️ 총 ${emails.length}명 수신자로 메일 발송 창을 열었습니다.`);
     }
 
     function copyEmailAll() {
       const to = document.getElementById('modalEmailTo').value.trim();
       const subject = document.getElementById('modalEmailSubject').value;
       const body = document.getElementById('modalEmailBody').value;
-      const fullText = `${to ? `수신: ${to}\n` : ''}제목: ${subject}\n\n${body}`;
+      const fullText = `${to ? `받는사람: ${to}\n` : ''}제목: ${subject}\n\n${body}`;
 
       navigator.clipboard.writeText(fullText).then(() => {
-        showToast('📋 메일 제목과 당일·당주·당월 본문이 복사되었습니다!');
+        showToast('📋 수신자 목록과 메일 본문이 복사되었습니다!');
       });
     }
 
@@ -1076,7 +1180,6 @@ ${reportLines}
       const weekAlerts = [];
       const monthAlerts = [];
 
-      // A. ④ 모바일 앱 고도화 개발 마일스톤
       if (year === 2026 && month === 12) {
         if (day >= 1 && day <= 24) {
           todayAlerts.push({
@@ -1118,7 +1221,6 @@ ${reportLines}
         }
       }
 
-      // B. ①·②·③ 기존 2027년 신품·중고·무인숙박 정기 일정
       if (year >= 2027 && month === 1 && day <= 15) {
         todayAlerts.push({
           tag: '2027년 전면 시행',
@@ -1169,7 +1271,6 @@ ${reportLines}
         });
       }
 
-      // C. 새로 등록된 사용자 커스텀 품의의 알림 규칙 자동 반영
       customProposalItems.forEach(item => {
         const st = (evalState[item.id] && evalState[item.id].status) || item.status;
         if (st === 'done') return;
@@ -1212,7 +1313,6 @@ ${reportLines}
         }
       });
 
-      // D. 당월 핵심 정기 일정 요약
       if (year === 2026 && month === 12) {
         monthAlerts.push({
           tag: '12/24 · 12/31 핵심',
@@ -1618,12 +1718,12 @@ ${doneItems.length > 0 ? doneItems.join('\n') : '- 해당 사항 없음'}`;
 
     function escapeHtml(str) {
       if (!str) return '';
-      return String(str).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function escapeAttr(str) {
       if (!str) return '';
-      return String(str).replace(/&/g, '&').replace(/"/g, '"').replace(/</g, '<').replace(/>/g, '>');
+      return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function showToast(msg) {
