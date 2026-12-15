@@ -10,6 +10,9 @@
     body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
     .changed-highlight { background-color: #fef9c3 !important; border: 1px solid #facc15 !important; border-radius: 8px; padding: 6px 8px; }
     .new-badge { display: inline-block; background: #eab308; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; margin-bottom: 3px; letter-spacing: 0.03em; }
+    .status-btn { transition: transform 0.1s ease, box-shadow 0.15s ease; user-select: none; cursor: pointer; }
+    .status-btn:hover { box-shadow: 0 2px 6px rgba(0,0,0,0.08); transform: translateY(-1px); }
+    .status-btn:active { transform: scale(0.95); }
     @keyframes pulse-border { 0%, 100% { border-color: #f59e0b; } 50% { border-color: #fcd34d; } }
     .alert-banner { animation: pulse-border 2.5s infinite; }
   </style>
@@ -34,8 +37,8 @@
         <button onclick="fetchFromGitHub()" id="refreshBtn" class="hidden px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
           🔄 새로고침
         </button>
-        <button onclick="openBulkEditModal()" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition flex items-center gap-1.5">
-          ✏️ 수정하기
+        <button onclick="openBulkEditModal('ALL')" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition flex items-center gap-1.5">
+          ✏️ 전체 수정
         </button>
         <button onclick="openSummaryModal()" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition">
           📋 경영진 1P 요약
@@ -126,21 +129,42 @@
       </div>
     </section>
 
-    <!-- 필터 바 (조회 전용) -->
-    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
-      <div class="flex items-center gap-2 flex-wrap">
-        <button onclick="setCategoryFilter('ALL')" id="tab-ALL" class="cat-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white">전체 보기</button>
-        <button onclick="setCategoryFilter('매출 증대')" id="tab-매출 증대" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">📈 매출 증대</button>
-        <button onclick="setCategoryFilter('원가 절감')" id="tab-원가 절감" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">💰 원가 절감</button>
-        <button onclick="setCategoryFilter('신규 프로젝트')" id="tab-신규 프로젝트" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">🚀 신규 프로젝트</button>
+    <!-- 필터 바 & 구분별 개별 수정 버튼 -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- 조회 탭 -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] font-bold text-slate-400 mr-1">조회 필터:</span>
+          <button onclick="setCategoryFilter('ALL')" id="tab-ALL" class="cat-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white">전체 보기</button>
+          <button onclick="setCategoryFilter('매출 증대')" id="tab-매출 증대" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">📈 매출 증대</button>
+          <button onclick="setCategoryFilter('원가 절감')" id="tab-원가 절감" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">💰 원가 절감</button>
+          <button onclick="setCategoryFilter('신규 프로젝트')" id="tab-신규 프로젝트" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">🚀 신규 프로젝트</button>
+        </div>
+
+        <div class="flex items-center gap-3 flex-wrap">
+          <label class="inline-flex items-center gap-2 cursor-pointer bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg">
+            <input type="checkbox" id="exceptionOnlyToggle" onchange="renderTable()" class="rounded text-rose-600 focus:ring-rose-500">
+            <span class="text-xs font-bold text-rose-800">🚨 주의/위험(🟡🔴)만 보기</span>
+          </label>
+          <span class="text-[11px] text-slate-400" id="lastUpdatedLabel">최종 업데이트: -</span>
+        </div>
       </div>
 
-      <div class="flex items-center gap-3 flex-wrap">
-        <label class="inline-flex items-center gap-2 cursor-pointer bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg">
-          <input type="checkbox" id="exceptionOnlyToggle" onchange="renderTable()" class="rounded text-rose-600 focus:ring-rose-500">
-          <span class="text-xs font-bold text-rose-800">🚨 주의/위험(🟡🔴)만 보기</span>
-        </label>
-        <span class="text-[11px] text-slate-400" id="lastUpdatedLabel">최종 업데이트: -</span>
+      <!-- 구분(업무 분야)별 개별 수정 버튼 바 -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-[11px] font-bold text-slate-500 mr-1">✏️ 분야별 바로 수정:</span>
+          <button onclick="openBulkEditModal('매출 증대')" class="px-3 py-1.5 text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition">
+            📈 매출 증대만 수정
+          </button>
+          <button onclick="openBulkEditModal('원가 절감')" class="px-3 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition">
+            💰 원가 절감만 수정
+          </button>
+          <button onclick="openBulkEditModal('신규 프로젝트')" class="px-3 py-1.5 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition">
+            🚀 신규 프로젝트만 수정
+          </button>
+        </div>
+        <span class="text-[11px] text-slate-400">💡 표 우측의 <b>상태 신호등(🟢🟡🔴)</b>은 클릭 시 즉시 변경됩니다.</span>
       </div>
     </section>
 
@@ -156,7 +180,7 @@
               <th class="py-3.5 px-4 w-60">1️⃣ 이번 주 완료 (Done)</th>
               <th class="py-3.5 px-4 w-60">2️⃣ 다음 주 액션 (Next)</th>
               <th class="py-3.5 px-4 w-60">3️⃣ 병목 / 지원 필요 (Blocker)</th>
-              <th class="py-3.5 px-4 w-24 text-center">상태</th>
+              <th class="py-3.5 px-4 w-28 text-center">상태 (클릭변경)</th>
             </tr>
           </thead>
           <tbody id="trackerTableBody" class="divide-y divide-slate-200 text-xs">
@@ -167,14 +191,14 @@
     </section>
   </main>
 
-  <!-- 통합 일괄 수정 모달 -->
+  <!-- 통합 / 분야별 수정 모달 -->
   <div id="bulkEditModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-6">
     <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-base font-bold flex items-center gap-2">✏️ 전체 과제 일괄 수정 및 등록</h3>
-          <p class="text-xs text-slate-300 mt-0.5">수정할 항목만 고치거나 새 과제를 추가한 뒤 우측 하단 <b>[💾 수정사항 저장하기]</b>를 눌러주세요.</p>
+          <h3 class="text-base font-bold flex items-center gap-2" id="editModalTitle">✏️ 전체 과제 일괄 수정 및 등록</h3>
+          <p class="text-xs text-slate-300 mt-0.5" id="editModalDesc">수정할 항목만 고치거나 새 과제를 추가한 뒤 우측 하단 <b>[💾 수정사항 저장하기]</b>를 눌러주세요.</p>
         </div>
         <button onclick="closeBulkEditModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
       </div>
@@ -184,7 +208,7 @@
           <label class="text-xs font-bold text-blue-950 shrink-0">👤 수정자 이름/부서:</label>
           <input type="text" id="editUpdaterInput" placeholder="예: 유지형 / 무인솔루션사업실" class="text-xs border border-blue-200 bg-white rounded-lg px-3 py-1.5 w-56 focus:outline-blue-500">
         </div>
-        <button onclick="addDraftTask()" class="self-start sm:self-auto px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition">
+        <button onclick="addDraftTask()" id="addDraftTaskBtn" class="self-start sm:self-auto px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-lg transition">
           + 새 과제 추가하기
         </button>
       </div>
@@ -218,7 +242,7 @@
       <div class="text-xs text-slate-600 bg-blue-50 border border-blue-100 rounded-lg p-3 space-y-1">
         <p class="font-bold text-blue-900">📌 GitHub Pages 호스팅 시 팀 공유용 DB 연동</p>
         <p>1. GitHub Settings → Developer settings → Personal access tokens (Fine-grained)에서 대상 저장소의 <b>Contents: Read and write</b> 권한 토큰을 발급받으세요.</p>
-        <p>2. 아래 정보를 입력 후 저장하면, [수정사항 저장하기]를 누를 때마다 저장소 내 <code class="bg-white px-1 rounded">dashboard-data.json</code> 파일이 자동 업데이트됩니다.</p>
+        <p>2. 아래 정보를 입력 후 저장하면, 수정 시 저장소 내 <code class="bg-white px-1 rounded">dashboard-data.json</code> 파일이 자동 업데이트됩니다.</p>
       </div>
 
       <div class="space-y-3 text-xs">
@@ -272,7 +296,7 @@
 
   <script>
     const DATA_FILE_PATH = 'dashboard-data.json';
-    const STORAGE_KEY = 'biz_plan_tracker_v6';
+    const STORAGE_KEY = 'biz_plan_tracker_v7';
     const GH_CONFIG_KEY = 'biz_plan_gh_config';
 
     const defaultTasks = [
@@ -334,6 +358,7 @@
     };
 
     let draftTasks = [];
+    let editingScope = 'ALL'; // 'ALL' 또는 특정 카테고리 ('매출 증대', '원가 절감', '신규 프로젝트')
     let currentCategory = 'ALL';
     let ghConfig = { owner: '', repo: '', branch: 'main', token: '' };
     let currentFileSha = null;
@@ -399,9 +424,71 @@
       }
     }
 
-    // 통합 수정 모달 로직
-    function openBulkEditModal() {
-      draftTasks = JSON.parse(JSON.stringify(appState.tasks));
+    // ==========================================
+    // 상태 신호등(🟢정상 / 🟡주의 / 🔴위험) 원클릭 즉시 변경
+    // ==========================================
+    async function cycleStatusDirect(taskId) {
+      const order = ['green', 'amber', 'red'];
+      const labelMap = { green: '🟢정상', amber: '🟡주의', red: '🔴위험' };
+      const task = appState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      const oldStatus = task.status;
+      const nextStatus = order[(order.indexOf(oldStatus) + 1) % order.length];
+      task.status = nextStatus;
+
+      // 최근 변경 이력에 반영
+      const existingIdx = (appState.recentChanges || []).findIndex(c => c.taskId === taskId && c.field === 'status');
+      const changeEntry = {
+        taskId: task.id,
+        field: 'status',
+        taskTitle: task.title,
+        fieldLabel: '상태 신호등',
+        oldVal: labelMap[oldStatus],
+        newVal: labelMap[nextStatus]
+      };
+
+      if (!appState.recentChanges) appState.recentChanges = [];
+      if (existingIdx >= 0) {
+        appState.recentChanges[existingIdx].newVal = labelMap[nextStatus];
+      } else {
+        appState.recentChanges.push(changeEntry);
+      }
+
+      appState.lastUpdated = new Date().toLocaleString('ko-KR');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      renderAll();
+
+      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+        await pushToGitHub(1);
+      } else {
+        showToast(`[${task.title}] 상태가 ${labelMap[nextStatus]}(으)로 변경되었습니다.`);
+      }
+    }
+
+    // ==========================================
+    // 전체 또는 구분(업무 분야)별 수정 모달 로직
+    // ==========================================
+    function openBulkEditModal(scope = 'ALL') {
+      editingScope = scope;
+      const allCopy = JSON.parse(JSON.stringify(appState.tasks));
+      draftTasks = scope === 'ALL' ? allCopy : allCopy.filter(t => t.category === scope);
+
+      const titleEl = document.getElementById('editModalTitle');
+      const descEl = document.getElementById('editModalDesc');
+      const addBtn = document.getElementById('addDraftTaskBtn');
+
+      if (scope === 'ALL') {
+        titleEl.textContent = '✏️ 전체 과제 일괄 수정 및 등록';
+        descEl.innerHTML = '모든 분야의 과제를 수정하거나 새 과제를 추가한 뒤 <b>[💾 수정사항 저장하기]</b>를 눌러주세요.';
+        addBtn.textContent = '+ 새 과제 추가하기';
+      } else {
+        const iconMap = { '매출 증대': '📈', '원가 절감': '💰', '신규 프로젝트': '🚀' };
+        titleEl.textContent = `✏️ ${iconMap[scope] || ''} [${scope}] 분야 과제 수정 및 등록`;
+        descEl.innerHTML = `<b>[${scope}]</b> 분야 과제만 모아 편집합니다. 다른 분야 과제는 안전하게 그대로 유지됩니다.`;
+        addBtn.textContent = `+ [${scope}] 과제 추가`;
+      }
+
       document.getElementById('editUpdaterInput').value = appState.updatedBy || '';
       renderEditModalCards();
       document.getElementById('bulkEditModal').classList.remove('hidden');
@@ -413,10 +500,11 @@
 
     function renderEditModalCards() {
       const container = document.getElementById('editModalBody');
-      document.getElementById('editTaskCountBadge').textContent = `총 ${draftTasks.length}개 과제 편집 중`;
+      const scopeLabel = editingScope === 'ALL' ? '전체' : `[${editingScope}]`;
+      document.getElementById('editTaskCountBadge').textContent = `${scopeLabel} 총 ${draftTasks.length}개 과제 편집 중`;
 
       if (draftTasks.length === 0) {
-        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-xs">등록된 과제가 없습니다. 우측 상단 <b>[+ 새 과제 추가하기]</b> 버튼을 눌러 추가하세요.</div>`;
+        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-xs">해당 분야에 등록된 과제가 없습니다. 우측 상단 <b>[+ 과제 추가]</b> 버튼을 눌러 추가하세요.</div>`;
         return;
       }
 
@@ -489,9 +577,13 @@
     }
 
     function addDraftTask() {
+      const defaultCat = editingScope !== 'ALL'
+        ? editingScope
+        : (currentCategory !== 'ALL' ? currentCategory : '매출 증대');
+
       draftTasks.push({
         id: 't_' + Date.now(),
-        category: currentCategory === 'ALL' ? '매출 증대' : currentCategory,
+        category: defaultCat,
         title: '새 과제명을 입력하세요',
         owner: '담당자명',
         target: 100,
@@ -514,9 +606,19 @@
 
     async function commitBulkEdit() {
       const updater = document.getElementById('editUpdaterInput').value.trim() || '담당자';
-      const newDiffs = computeDiffs(appState.tasks, draftTasks);
+      
+      // 전체 수정이면 draftTasks 그대로, 특정 분야 수정이면 다른 분야 과제는 보존하고 병합
+      let mergedTasks = [];
+      if (editingScope === 'ALL') {
+        mergedTasks = draftTasks;
+      } else {
+        const untouchedTasks = appState.tasks.filter(t => t.category !== editingScope);
+        mergedTasks = [...untouchedTasks, ...draftTasks];
+      }
 
-      appState.tasks = draftTasks;
+      const newDiffs = computeDiffs(appState.tasks, mergedTasks);
+
+      appState.tasks = mergedTasks;
       appState.lastUpdated = new Date().toLocaleString('ko-KR');
       appState.updatedBy = updater;
       if (newDiffs.length > 0) {
@@ -637,6 +739,7 @@
     function computeDiffs(oldTasks, newTasks) {
       const changes = [];
       const fieldMap = {
+        category: '구분',
         title: '과제명',
         owner: '담당자',
         actual: '실적 수치',
@@ -839,9 +942,9 @@
             <td class="py-4 px-4 text-center">
               <div class="${cStatus ? 'changed-highlight inline-block' : ''}">
                 ${cStatus ? '<div class="new-badge">NEW</div><br>' : ''}
-                <span class="inline-block px-2.5 py-1 rounded-full border text-[11px] font-bold ${st.cls}">
+                <button onclick="cycleStatusDirect('${task.id}')" title="클릭하여 상태 즉시 변경 (정상 → 주의 → 위험)" class="status-btn inline-block px-3 py-1.5 rounded-full border text-[11px] font-bold ${st.cls}">
                   ${st.icon} ${st.label}
-                </span>
+                </button>
               </div>
             </td>
           </tr>
