@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>통합 사업계획 사후관리 대시보드 (GitHub 연동형)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .editable-cell { transition: all 0.15s ease; border-radius: 6px; padding: 6px 8px; min-height: 34px; cursor: text; }
+    .editable-cell:hover { background-color: #f1f5f9; outline: 1px dashed #cbd5e1; }
+    .editable-cell:focus { background-color: #ffffff; outline: 2px solid #3b82f6; box-shadow: 0 2px 8px rgba(59,130,246,0.12); }
+    .changed-highlight { background-color: #fef9c3 !important; border: 1px solid #facc15 !important; position: relative; }
+    .new-badge { display: inline-block; background: #eab308; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; margin-bottom: 3px; letter-spacing: 0.03em; }
+    .status-btn { transition: transform 0.1s ease; user-select: none; }
+    .status-btn:active { transform: scale(0.95); }
+    @keyframes pulse-border { 0%, 100% { border-color: #f59e0b; } 50% { border-color: #fcd34d; } }
+    .alert-banner { animation: pulse-border 2.5s infinite; }
+  </style>
+</head>
+<body class="pb-16">
+
+  <!-- 상단 네비게이션 바 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-extrabold text-lg">P</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">사업계획 사후관리 통합 대시보드</h1>
+            <span id="connectionBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">로컬 모드</span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">매출 증대 · 원가 절감 · 신규 프로젝트 | 3줄 업데이트 & 예외 관리 시스템</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap justify-end">
+        <button onclick="fetchFromGitHub()" id="refreshBtn" class="hidden px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center gap-1">
+          🔄 새로고침
+        </button>
+        <button onclick="saveToGitHub()" id="saveCloudBtn" class="px-3.5 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition flex items-center gap-1.5">
+          ☁️ 변경사항 저장
+        </button>
+        <button onclick="openSummaryModal()" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition">
+          📋 경영진 1P 요약
+        </button>
+        <button onclick="openGitHubModal()" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          ⚙️ GitHub 연동
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+    <!-- 변경 감지 알림 배너 -->
+    <div id="diffAlertBanner" class="hidden alert-banner bg-amber-50 border-2 border-amber-400 rounded-xl p-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="text-base">🔔</span>
+            <h2 class="text-sm font-bold text-amber-950" id="diffAlertTitle">최근 업데이트 내역이 감지되었습니다</h2>
+          </div>
+          <ul id="diffAlertList" class="text-xs text-amber-900 space-y-1 pl-6 list-disc"></ul>
+        </div>
+        <button onclick="clearHighlights()" class="self-start sm:self-center shrink-0 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg shadow-sm transition">
+          ✓ 확인 완료 (강조 해제)
+        </button>
+      </div>
+    </div>
+
+    <!-- 상단 KPI 자동 집계 카드 4개 -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- 카드 1: 전체 신호등 요약 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-500 uppercase">전체 과제 신호등 현황</span>
+          <span class="text-xs font-semibold text-slate-400" id="totalTaskCount">총 0건</span>
+        </div>
+        <div class="flex items-center gap-3 my-2">
+          <div class="flex-1 bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-center">
+            <div class="text-xs text-emerald-700 font-semibold">🟢 정상</div>
+            <div class="text-lg font-extrabold text-emerald-800" id="countGreen">0</div>
+          </div>
+          <div class="flex-1 bg-amber-50 border border-amber-200 rounded-lg p-2 text-center">
+            <div class="text-xs text-amber-700 font-semibold">🟡 주의</div>
+            <div class="text-lg font-extrabold text-amber-800" id="countAmber">0</div>
+          </div>
+          <div class="flex-1 bg-rose-50 border border-rose-200 rounded-lg p-2 text-center">
+            <div class="text-xs text-rose-700 font-semibold">🔴 위험</div>
+            <div class="text-lg font-extrabold text-rose-800" id="countRed">0</div>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-1" id="blockerSummaryText">병목/지원 요청: 0건</p>
+      </div>
+
+      <!-- 카드 2: 매출 증대 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-blue-600">📈 매출 증대 달성률</span>
+          <span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700" id="salesRate">0%</span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1" id="salesActual">0 <span class="text-xs font-normal text-slate-500">/ 0</span></div>
+        <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+          <div id="salesBar" class="bg-blue-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">단위: 백만원 (표 수정 시 자동 합산)</p>
+      </div>
+
+      <!-- 카드 3: 원가 절감 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-emerald-600">💰 원가 절감 확정률</span>
+          <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700" id="costRate">0%</span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1" id="costActual">0 <span class="text-xs font-normal text-slate-500">/ 0</span></div>
+        <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+          <div id="costBar" class="bg-emerald-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">단위: 백만원 (절감 확정액 기준)</p>
+      </div>
+
+      <!-- 카드 4: 신규 프로젝트 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold text-purple-600">🚀 신규 프로젝트 진척률</span>
+          <span class="text-xs font-bold px-2 py-0.5 rounded bg-purple-50 text-purple-700" id="projRate">0%</span>
+        </div>
+        <div class="text-2xl font-extrabold text-slate-900 mt-1" id="projAvgText">평균 0%</div>
+        <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+          <div id="projBar" class="bg-purple-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">마일스톤 평균 달성률(%)</p>
+      </div>
+    </section>
+
+    <!-- 필터 및 컨트롤 바 -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button onclick="setCategoryFilter('ALL')" id="tab-ALL" class="cat-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white">전체 보기</button>
+        <button onclick="setCategoryFilter('매출 증대')" id="tab-매출 증대" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">📈 매출 증대</button>
+        <button onclick="setCategoryFilter('원가 절감')" id="tab-원가 절감" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">💰 원가 절감</button>
+        <button onclick="setCategoryFilter('신규 프로젝트')" id="tab-신규 프로젝트" class="cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">🚀 신규 프로젝트</button>
+      </div>
+
+      <div class="flex items-center gap-3 flex-wrap">
+        <label class="inline-flex items-center gap-2 cursor-pointer bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg">
+          <input type="checkbox" id="exceptionOnlyToggle" onchange="renderTable()" class="rounded text-rose-600 focus:ring-rose-500">
+          <span class="text-xs font-bold text-rose-800">🚨 주의/위험(🟡🔴)만 보기</span>
+        </label>
+        <button onclick="addNewTaskRow()" class="px-3 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          + 과제 추가
+        </button>
+      </div>
+    </section>
+
+    <!-- 메인 트래킹 테이블 -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <span class="text-xs font-semibold text-slate-600">💡 <b>사용법:</b> 각 칸을 클릭해 바로 수정하고, 상태 신호등(🟢🟡🔴)을 클릭해 변경하세요. 완료 후 상단 <b>[☁️ 변경사항 저장]</b>을 누르면 반영됩니다.</span>
+        <span class="text-[11px] text-slate-400" id="lastUpdatedLabel">최종 업데이트: -</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[1050px]">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <th class="py-3 px-3 w-28">구분</th>
+              <th class="py-3 px-3 w-44">과제명 / 담당자</th>
+              <th class="py-3 px-3 w-36 text-right">목표 / 실적</th>
+              <th class="py-3 px-3 w-56">1️⃣ 이번 주 완료 (Done)</th>
+              <th class="py-3 px-3 w-56">2️⃣ 다음 주 액션 (Next)</th>
+              <th class="py-3 px-3 w-56">3️⃣ 병목 / 지원 필요 (Blocker)</th>
+              <th class="py-3 px-2 w-20 text-center">상태</th>
+              <th class="py-3 px-2 w-12 text-center">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="trackerTableBody" class="divide-y divide-slate-200 text-xs">
+            <!-- JS 동적 렌더링 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- GitHub 연동 설정 모달 -->
+  <div id="githubModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">⚙️ GitHub 실시간 저장소 연동 설정</h3>
+        <button onclick="closeGitHubModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="text-xs text-slate-600 bg-blue-50 border border-blue-100 rounded-lg p-3 space-y-1">
+        <p class="font-bold text-blue-900">📌 GitHub Pages 호스팅 시 무서버 DB 연동 방법</p>
+        <p>1. GitHub Settings → Developer settings → Personal access tokens (Fine-grained)에서 대상 저장소의 <b>Contents: Read and write</b> 권한 토큰을 발급받으세요.</p>
+        <p>2. 아래 정보를 입력 후 저장하면, 대시보드 수정 시 저장소 내 <code class="bg-white px-1 rounded">dashboard-data.json</code> 파일이 자동 업데이트됩니다.</p>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">GitHub 사용자명 (Owner)</label>
+          <input type="text" id="ghOwner" placeholder="예: jihyung-yoo" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-blue-500">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">저장소 이름 (Repository)</label>
+          <input type="text" id="ghRepo" placeholder="예: business-tracker" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-blue-500">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">브랜치 (Branch)</label>
+          <input type="text" id="ghBranch" value="main" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-blue-500">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Personal Access Token (PAT)</label>
+          <input type="password" id="ghToken" placeholder="github_pat_..." class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-blue-500">
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2 justify-between">
+        <button onclick="copyShareableUrl()" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold rounded-lg transition">
+          🔗 팀원 공유용 자동연동 링크 복사
+        </button>
+        <div class="flex gap-2 justify-end">
+          <button onclick="closeGitHubModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">취소</button>
+          <button onclick="saveGitHubConfig()" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">설정 저장 및 불러오기</button>
+        </div>
