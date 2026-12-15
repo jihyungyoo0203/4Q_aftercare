@@ -224,3 +224,624 @@
           <button onclick="closeGitHubModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">취소</button>
           <button onclick="saveGitHubConfig()" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg">설정 저장 및 불러오기</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 경영진 1P 요약 모달 -->
+  <div id="summaryModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">📋 경영진 주간 1페이지 핵심 요약 (자동 생성)</h3>
+        <button onclick="closeSummaryModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+      </div>
+      <textarea id="summaryOutput" rows="13" readonly class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-4 text-slate-800 focus:outline-none"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeSummaryModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">닫기</button>
+        <button onclick="copySummaryText()" class="px-4 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-lg">📄 보고서 텍스트 복사</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50"></div>
+
+  <script>
+    const DATA_FILE_PATH = 'dashboard-data.json';
+    const STORAGE_KEY = 'biz_plan_tracker_v3';
+    const GH_CONFIG_KEY = 'biz_plan_gh_config';
+    const LAST_SEEN_HASH_KEY = 'biz_plan_last_seen_update';
+
+    const defaultTasks = [
+      {
+        id: 't1',
+        category: '매출 증대',
+        title: 'B2B 무인솔루션 신규 계약 확대',
+        owner: '김영업 매니저',
+        target: 500,
+        actual: 340,
+        unit: '백만원',
+        done: '주요 3개 고객사 현장 미팅 및 견적 발송 완료',
+        next: 'A사 최종 단가 조율 및 계약서 날인 진행',
+        blocker: '법무팀 표준 계약서 특약 조항 검토 지연 중',
+        status: 'amber'
+      },
+      {
+        id: 't2',
+        category: '원가 절감',
+        title: '관제 매뉴얼 표준화 및 외주 수수료 절감',
+        owner: '유지형 담당자',
+        target: 120,
+        actual: 85,
+        unit: '백만원',
+        done: '근무조별(A/B/C) 관제 응대 매뉴얼 및 QR 가이드 초안 수립',
+        next: '야간 시간대 콜 인입량 테스트 및 외주 단가 재협상',
+        blocker: '',
+        status: 'green'
+      },
+      {
+        id: 't3',
+        category: '신규 프로젝트',
+        title: '돌봄교실/요양시설 안전 키오스크 파일럿',
+        owner: '박기획 매니저',
+        target: 100,
+        actual: 45,
+        unit: '%',
+        done: '파일럿 대상 기관 2곳 섭외 및 제안서 발송 완료',
+        next: '현장 네트워크 환경 점검 및 시범 단말기 설치',
+        blocker: '설치 지원 엔지니어 일정 조율 필요 (운영팀 협조)',
+        status: 'red'
+      }
+    ];
+
+    let appState = {
+      tasks: [],
+      lastUpdated: '',
+      updatedBy: '',
+      recentChanges: [] // { taskId, taskTitle, fieldLabel, oldVal, newVal }
+    };
+
+    let currentCategory = 'ALL';
+    let ghConfig = { owner: '', repo: '', branch: 'main', token: '' };
+    let currentFileSha = null;
+
+    // 초기화
+    window.addEventListener('DOMContentLoaded', async () => {
+      loadGitHubConfigFromUrlOrStorage();
+      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+        updateConnectionBadge(true);
+        await fetchFromGitHub(true);
+      } else {
+        loadLocalData();
+        renderAll();
+      }
+    });
+
+    function loadGitHubConfigFromUrlOrStorage() {
+      const params = new URLSearchParams(window.location.search);
+      const encodedCfg = params.get('cfg');
+      if (encodedCfg) {
+        try {
+          const decoded = JSON.parse(atob(encodedCfg));
+          if (decoded.owner && decoded.repo && decoded.token) {
+            ghConfig = decoded;
+            localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+          }
+        } catch (e) { console.error('URL 설정 파싱 오류', e); }
+      } else {
+        const saved = localStorage.getItem(GH_CONFIG_KEY);
+        if (saved) ghConfig = JSON.parse(saved);
+      }
+
+      document.getElementById('ghOwner').value = ghConfig.owner || '';
+      document.getElementById('ghRepo').value = ghConfig.repo || '';
+      document.getElementById('ghBranch').value = ghConfig.branch || 'main';
+      document.getElementById('ghToken').value = ghConfig.token || '';
+    }
+
+    function updateConnectionBadge(isConnected) {
+      const badge = document.getElementById('connectionBadge');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const saveBtn = document.getElementById('saveCloudBtn');
+      if (isConnected) {
+        badge.textContent = `GitHub 실시간 연동 (${ghConfig.repo})`;
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
+        refreshBtn.classList.remove('hidden');
+        saveBtn.innerHTML = '☁️ GitHub에 즉시 저장';
+      } else {
+        badge.textContent = '로컬 저장 모드';
+        badge.className = 'text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium';
+        refreshBtn.classList.add('hidden');
+        saveBtn.innerHTML = '💾 로컬 저장';
+      }
+    }
+
+    function loadLocalData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        appState = JSON.parse(saved);
+      } else {
+        appState = {
+          tasks: JSON.parse(JSON.stringify(defaultTasks)),
+          lastUpdated: new Date().toLocaleString('ko-KR'),
+          updatedBy: '초기 템플릿',
+          recentChanges: []
+        };
+      }
+    }
+
+    // GitHub에서 데이터 불러오기
+    async function fetchFromGitHub(isInitial = false) {
+      if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
+      showToast('GitHub에서 최신 데이터를 불러오는 중...');
+      const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${DATA_FILE_PATH}?ref=${ghConfig.branch || 'main'}`;
+
+      try {
+        const res = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${ghConfig.token}`,
+            'Accept': 'application/vnd.github+json'
+          },
+          cache: 'no-store'
+        });
+
+        if (res.status === 404) {
+          // 파일이 아직 없으면 기본 데이터로 초기화
+          loadLocalData();
+          renderAll();
+          showToast('저장소에 데이터 파일이 없어 초기 화면을 표시합니다. [저장] 시 자동 생성됩니다.');
+          return;
+        }
+
+        if (!res.ok) throw new Error(`GitHub 응답 오류 (${res.status})`);
+        const data = await res.json();
+        currentFileSha = data.sha;
+
+        // UTF-8 Base64 디코딩
+        const binaryStr = atob(data.content.replace(/\n/g, ''));
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
+        const decodedJson = new TextDecoder('utf-8').decode(bytes);
+        const remoteState = JSON.parse(decodedJson);
+
+        // 이전 로컬 상태와 비교하여 변경점 자동 추출
+        const localSaved = localStorage.getItem(STORAGE_KEY);
+        if (localSaved && !isInitial) {
+          const prevState = JSON.parse(localSaved);
+          const diffs = computeDiffs(prevState.tasks, remoteState.tasks);
+          if (diffs.length > 0) {
+            remoteState.recentChanges = diffs;
+          }
+        }
+
+        appState = remoteState;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        renderAll();
+        showToast('✅ 최신 데이터 동기화 완료!');
+      } catch (err) {
+        console.error(err);
+        showToast('❌ GitHub 불러오기 실패: 설정을 확인해 주세요.');
+        loadLocalData();
+        renderAll();
+      }
+    }
+
+    // 이전 상태와 현재 상태 비교(Diff)
+    function computeDiffs(oldTasks, newTasks) {
+      const changes = [];
+      const fieldMap = {
+        actual: '실적 수치',
+        target: '목표 수치',
+        done: '이번 주 완료',
+        next: '다음 주 액션',
+        blocker: '병목/지원 필요',
+        status: '상태 신호등'
+      };
+      const statusLabel = { green: '🟢정상', amber: '🟡주의', red: '🔴위험' };
+
+      newTasks.forEach(nt => {
+        const ot = oldTasks.find(item => item.id === nt.id);
+        if (!ot) {
+          changes.push({ taskId: nt.id, field: 'all', taskTitle: nt.title, fieldLabel: '신규 과제 추가', oldVal: '-', newVal: nt.title });
+          return;
+        }
+        Object.keys(fieldMap).forEach(key => {
+          if (String(ot[key] || '').trim() !== String(nt[key] || '').trim()) {
+            const oVal = key === 'status' ? statusLabel[ot[key]] : (ot[key] || '없음');
+            const nVal = key === 'status' ? statusLabel[nt[key]] : (nt[key] || '없음');
+            changes.push({
+              taskId: nt.id,
+              field: key,
+              taskTitle: nt.title,
+              fieldLabel: fieldMap[key],
+              oldVal: oVal,
+              newVal: nVal
+            });
+          }
+        });
+      });
+      return changes;
+    }
+
+    // GitHub 또는 로컬에 저장
+    async function saveToGitHub() {
+      const prevSaved = localStorage.getItem(STORAGE_KEY);
+      const prevTasks = prevSaved ? JSON.parse(prevSaved).tasks : defaultTasks;
+      const newDiffs = computeDiffs(prevTasks, appState.tasks);
+
+      const updaterName = prompt('수정자 이름(또는 부서)을 입력해 주세요 (생략 가능):', appState.updatedBy || '담당자');
+      if (updaterName === null) return; // 취소 시 중단
+
+      appState.lastUpdated = new Date().toLocaleString('ko-KR');
+      appState.updatedBy = updaterName.trim() || '담당자';
+      if (newDiffs.length > 0) {
+        appState.recentChanges = newDiffs;
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      renderAll();
+
+      if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+        showToast('💾 브라우저에 저장되었습니다. (팀 공유를 원하시면 우측 상단 [GitHub 연동]을 설정하세요)');
+        return;
+      }
+
+      showToast('☁️ GitHub 저장소에 업데이트 중...');
+      const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${DATA_FILE_PATH}`;
+
+      try {
+        // 최신 SHA 확인 (충돌 방지)
+        const getRes = await fetch(`${url}?ref=${ghConfig.branch || 'main'}`, {
+          headers: { 'Authorization': `Bearer ${ghConfig.token}` },
+          cache: 'no-store'
+        });
+        if (getRes.ok) {
+          const fileInfo = await getRes.json();
+          currentFileSha = fileInfo.sha;
+        }
+
+        // UTF-8 -> Base64 인코딩
+        const jsonStr = JSON.stringify(appState, null, 2);
+        const utf8Bytes = new TextEncoder().encode(jsonStr);
+        let binary = '';
+        utf8Bytes.forEach(b => binary += String.fromCharCode(b));
+        const base64Content = btoa(binary);
+
+        const body = {
+          message: `Update dashboard by ${appState.updatedBy} (${appState.lastUpdated})`,
+          content: base64Content,
+          branch: ghConfig.branch || 'main'
+        };
+        if (currentFileSha) body.sha = currentFileSha;
+
+        const putRes = await fetch(url, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${ghConfig.token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (!putRes.ok) throw new Error(`저장 실패 (${putRes.status})`);
+        const putData = await putRes.json();
+        currentFileSha = putData.content.sha;
+        showToast(`✅ GitHub 저장 완료! (${newDiffs.length}건 변경 반영됨)`);
+      } catch (err) {
+        console.error(err);
+        showToast('❌ GitHub 저장 오류: 토큰 권한(Contents Write)을 확인하세요.');
+      }
+    }
+
+    function clearHighlights() {
+      appState.recentChanges = [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      renderAll();
+      showToast('변경 알림 및 강조 표시를 해제했습니다.');
+    }
+
+    function renderAll() {
+      updateKPIs();
+      renderDiffBanner();
+      renderTable();
+      document.getElementById('lastUpdatedLabel').textContent =
+        appState.lastUpdated ? `최종 업데이트: ${appState.lastUpdated} (${appState.updatedBy || '-'})` : '최종 업데이트: -';
+    }
+
+    function renderDiffBanner() {
+      const banner = document.getElementById('diffAlertBanner');
+      const list = document.getElementById('diffAlertList');
+      const title = document.getElementById('diffAlertTitle');
+      const changes = appState.recentChanges || [];
+
+      if (changes.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      title.textContent = `🔔 최근 업데이트 내역 감지 (총 ${changes.length}건 · 작성자: ${appState.updatedBy || '담당자'})`;
+      list.innerHTML = changes.map(c =>
+        `<li><b>[${c.taskTitle}]</b> ${c.fieldLabel}: <span class="line-through opacity-70">${escapeHtml(c.oldVal)}</span> → <span class="font-bold underline">${escapeHtml(c.newVal)}</span></li>`
+      ).join('');
+    }
+
+    function updateKPIs() {
+      const tasks = appState.tasks;
+      document.getElementById('totalTaskCount').textContent = `총 ${tasks.length}건`;
+
+      const green = tasks.filter(t => t.status === 'green').length;
+      const amber = tasks.filter(t => t.status === 'amber').length;
+      const red = tasks.filter(t => t.status === 'red').length;
+      const blockers = tasks.filter(t => t.blocker && t.blocker.trim() !== '').length;
+
+      document.getElementById('countGreen').textContent = green;
+      document.getElementById('countAmber').textContent = amber;
+      document.getElementById('countRed').textContent = red;
+      document.getElementById('blockerSummaryText').textContent = `병목/지원 요청 기재: ${blockers}건`;
+
+      // 매출 증대
+      const salesTasks = tasks.filter(t => t.category === '매출 증대');
+      const sTarget = salesTasks.reduce((acc, t) => acc + (Number(t.target) || 0), 0);
+      const sActual = salesTasks.reduce((acc, t) => acc + (Number(t.actual) || 0), 0);
+      const sRate = sTarget > 0 ? Math.round((sActual / sTarget) * 100) : 0;
+      document.getElementById('salesRate').textContent = `${sRate}%`;
+      document.getElementById('salesActual').innerHTML = `${sActual.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${sTarget.toLocaleString()}</span>`;
+      document.getElementById('salesBar').style.width = `${Math.min(sRate, 100)}%`;
+
+      // 원가 절감
+      const costTasks = tasks.filter(t => t.category === '원가 절감');
+      const cTarget = costTasks.reduce((acc, t) => acc + (Number(t.target) || 0), 0);
+      const cActual = costTasks.reduce((acc, t) => acc + (Number(t.actual) || 0), 0);
+      const cRate = cTarget > 0 ? Math.round((cActual / cTarget) * 100) : 0;
+      document.getElementById('costRate').textContent = `${cRate}%`;
+      document.getElementById('costActual').innerHTML = `${cActual.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${cTarget.toLocaleString()}</span>`;
+      document.getElementById('costBar').style.width = `${Math.min(cRate, 100)}%`;
+
+      // 신규 프로젝트
+      const projTasks = tasks.filter(t => t.category === '신규 프로젝트');
+      const pAvg = projTasks.length > 0
+        ? Math.round(projTasks.reduce((acc, t) => acc + (Number(t.actual) || 0), 0) / projTasks.length)
+        : 0;
+      document.getElementById('projRate').textContent = `${pAvg}%`;
+      document.getElementById('projAvgText').textContent = `평균 ${pAvg}%`;
+      document.getElementById('projBar').style.width = `${Math.min(pAvg, 100)}%`;
+    }
+
+    function setCategoryFilter(cat) {
+      currentCategory = cat;
+      document.querySelectorAll('.cat-tab').forEach(btn => {
+        if (btn.id === `tab-${cat}`) {
+          btn.className = 'cat-tab px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-900 text-white';
+        } else {
+          btn.className = 'cat-tab px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+      renderTable();
+    }
+
+    function isCellChanged(taskId, field) {
+      return (appState.recentChanges || []).some(c => c.taskId === taskId && (c.field === field || c.field === 'all'));
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('trackerTableBody');
+      const exceptionOnly = document.getElementById('exceptionOnlyToggle').checked;
+
+      const filtered = appState.tasks.filter(t => {
+        if (currentCategory !== 'ALL' && t.category !== currentCategory) return false;
+        if (exceptionOnly && t.status === 'green') return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 text-xs">조건에 해당하는 과제가 없습니다.</td></tr>`;
+        return;
+      }
+
+      const catColors = {
+        '매출 증대': 'bg-blue-50 text-blue-700 border-blue-200',
+        '원가 절감': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        '신규 프로젝트': 'bg-purple-50 text-purple-700 border-purple-200'
+      };
+
+      const statusBadge = {
+        green: { icon: '🟢', label: '정상', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+        amber: { icon: '🟡', label: '주의', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+        red: { icon: '🔴', label: '위험', cls: 'bg-rose-50 text-rose-800 border-rose-200' }
+      };
+
+      tbody.innerHTML = filtered.map(task => {
+        const st = statusBadge[task.status] || statusBadge.green;
+        const cActual = isCellChanged(task.id, 'actual') || isCellChanged(task.id, 'target');
+        const cDone = isCellChanged(task.id, 'done');
+        const cNext = isCellChanged(task.id, 'next');
+        const cBlocker = isCellChanged(task.id, 'blocker');
+        const cStatus = isCellChanged(task.id, 'status');
+
+        return `
+          <tr class="hover:bg-slate-50/60 align-top">
+            <td class="py-3 px-3">
+              <select onchange="updateField('${task.id}', 'category', this.value)" class="text-[11px] font-bold px-2 py-1 rounded-md border ${catColors[task.category] || 'bg-slate-100'} focus:outline-none">
+                <option value="매출 증대" ${task.category === '매출 증대' ? 'selected' : ''}>📈 매출 증대</option>
+                <option value="원가 절감" ${task.category === '원가 절감' ? 'selected' : ''}>💰 원가 절감</option>
+                <option value="신규 프로젝트" ${task.category === '신규 프로젝트' ? 'selected' : ''}>🚀 신규 프로젝트</option>
+              </select>
+            </td>
+            <td class="py-3 px-3 space-y-1">
+              <div contenteditable="true" onblur="updateField('${task.id}', 'title', this.innerText)" class="editable-cell font-bold text-slate-900">${escapeHtml(task.title)}</div>
+              <div contenteditable="true" onblur="updateField('${task.id}', 'owner', this.innerText)" class="editable-cell text-[11px] text-slate-500">${escapeHtml(task.owner)}</div>
+            </td>
+            <td class="py-3 px-3 text-right ${cActual ? 'changed-highlight' : ''}">
+              ${cActual ? '<div class="new-badge">NEW</div>' : ''}
+              <div class="flex items-center justify-end gap-1 font-bold text-slate-900">
+                <input type="number" value="${task.actual}" onchange="updateField('${task.id}', 'actual', Number(this.value))" class="w-16 text-right border border-slate-200 rounded px-1.5 py-1 bg-white focus:outline-blue-500">
+                <span class="text-slate-400">/</span>
+                <input type="number" value="${task.target}" onchange="updateField('${task.id}', 'target', Number(this.value))" class="w-16 text-right border border-slate-200 rounded px-1.5 py-1 bg-slate-50 text-slate-600 focus:outline-blue-500">
+              </div>
+              <div class="text-[10px] text-slate-400 mt-1">${task.category === '신규 프로젝트' ? '달성률(%)' : '단위: 백만원'}</div>
+            </td>
+            <td class="py-3 px-3">
+              <div contenteditable="true" onblur="updateField('${task.id}', 'done', this.innerText)" class="editable-cell text-slate-700 leading-relaxed ${cDone ? 'changed-highlight' : ''}">
+                ${cDone ? '<span class="new-badge">NEW</span><br>' : ''}${escapeHtml(task.done)}
+              </div>
+            </td>
+            <td class="py-3 px-3">
+              <div contenteditable="true" onblur="updateField('${task.id}', 'next', this.innerText)" class="editable-cell text-slate-700 leading-relaxed ${cNext ? 'changed-highlight' : ''}">
+                ${cNext ? '<span class="new-badge">NEW</span><br>' : ''}${escapeHtml(task.next)}
+              </div>
+            </td>
+            <td class="py-3 px-3">
+              <div contenteditable="true" onblur="updateField('${task.id}', 'blocker', this.innerText)" placeholder="없음" class="editable-cell leading-relaxed ${task.blocker ? 'text-rose-700 font-medium bg-rose-50/40' : 'text-slate-400'} ${cBlocker ? 'changed-highlight' : ''}">
+                ${cBlocker ? '<span class="new-badge">NEW</span><br>' : ''}${escapeHtml(task.blocker)}
+              </div>
+            </td>
+            <td class="py-3 px-2 text-center ${cStatus ? 'changed-highlight' : ''}">
+              <button onclick="cycleStatus('${task.id}')" title="클릭하여 상태 변경 (정상→주의→위험)" class="status-btn px-2.5 py-1 rounded-full border text-[11px] font-bold ${st.cls}">
+                ${st.icon} ${st.label}
+              </button>
+            </td>
+            <td class="py-3 px-2 text-center">
+              <button onclick="deleteTask('${task.id}')" class="text-slate-300 hover:text-rose-600 font-bold px-2 py-1 rounded transition" title="행 삭제">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateField(id, field, value) {
+      const task = appState.tasks.find(t => t.id === id);
+      if (!task) return;
+      const cleanVal = typeof value === 'string' ? value.replace(/^NEW\n?/, '').trim() : value;
+      task[field] = cleanVal;
+      updateKPIs();
+    }
+
+    function cycleStatus(id) {
+      const order = ['green', 'amber', 'red'];
+      const task = appState.tasks.find(t => t.id === id);
+      if (!task) return;
+      const nextIdx = (order.indexOf(task.status) + 1) % order.length;
+      task.status = order[nextIdx];
+      updateKPIs();
+      renderTable();
+    }
+
+    function addNewTaskRow() {
+      const newId = 't_' + Date.now();
+      appState.tasks.push({
+        id: newId,
+        category: currentCategory === 'ALL' ? '매출 증대' : currentCategory,
+        title: '신규 과제명을 입력하세요',
+        owner: '담당자명',
+        target: 100,
+        actual: 0,
+        unit: '백만원',
+        done: '이번 주 완료 사항 입력',
+        next: '다음 주 핵심 액션 입력',
+        blocker: '',
+        status: 'green'
+      });
+      renderAll();
+      showToast('새 과제가 추가되었습니다. 내용을 입력 후 [저장]을 눌러주세요.');
+    }
+
+    function deleteTask(id) {
+      if (!confirm('이 과제 항목을 삭제하시겠습니까?')) return;
+      appState.tasks = appState.tasks.filter(t => t.id !== id);
+      renderAll();
+    }
+
+    // GitHub 모달 제어
+    function openGitHubModal() { document.getElementById('githubModal').classList.remove('hidden'); }
+    function closeGitHubModal() { document.getElementById('githubModal').classList.add('hidden'); }
+
+    async function saveGitHubConfig() {
+      ghConfig = {
+        owner: document.getElementById('ghOwner').value.trim(),
+        repo: document.getElementById('ghRepo').value.trim(),
+        branch: document.getElementById('ghBranch').value.trim() || 'main',
+        token: document.getElementById('ghToken').value.trim()
+      };
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(ghConfig));
+      closeGitHubModal();
+      if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+        updateConnectionBadge(true);
+        await fetchFromGitHub(false);
+      } else {
+        updateConnectionBadge(false);
+      }
+    }
+
+    function copyShareableUrl() {
+      const owner = document.getElementById('ghOwner').value.trim();
+      const repo = document.getElementById('ghRepo').value.trim();
+      const branch = document.getElementById('ghBranch').value.trim() || 'main';
+      const token = document.getElementById('ghToken').value.trim();
+
+      if (!owner || !repo || !token) {
+        alert('사용자명, 저장소 이름, 토큰을 먼저 입력해 주세요.');
+        return;
+      }
+      const payload = btoa(JSON.stringify({ owner, repo, branch, token }));
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}?cfg=${payload}`;
+
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        showToast('🔗 팀원 공유용 자동연동 링크가 클립보드에 복사되었습니다!');
+      });
+    }
+
+    // 경영진 1P 요약 모달
+    function openSummaryModal() {
+      const today = new Date().toLocaleDateString('ko-KR');
+      const salesRate = document.getElementById('salesRate').textContent;
+      const costRate = document.getElementById('costRate').textContent;
+      const projRate = document.getElementById('projRate').textContent;
+
+      const issues = appState.tasks.filter(t => t.status !== 'green' || (t.blocker && t.blocker.trim() !== ''));
+      const issueLines = issues.length > 0
+        ? issues.map(t => `- [${t.status === 'red' ? '🔴위험' : '🟡주의'}] ${t.category} | ${t.title} (${t.owner})\n  · 병목/지원요청: ${t.blocker || '일정 지연 주의'}\n  · 차주 대응: ${t.next}`).join('\n')
+        : '- 현재 특이 병목 사항 없이 전 과제 정상(🟢) 순항 중';
+
+      const report = `[주간 사업계획 사후관리 1P 핵심 요약] (${today})
+
+1. 분야별 핵심 지표 달성 현황
+- 📈 매출 증대 달성률: ${salesRate} (${document.getElementById('salesActual').innerText} 백만원)
+- 💰 원가 절감 확정률: ${costRate} (${document.getElementById('costActual').innerText} 백만원)
+- 🚀 신규 프로젝트 평균 진척률: ${projRate}
+
+2. 중점 관리 및 지원 필요 사항 (주의/위험 및 병목 이슈)
+${issueLines}
+
+3. 차주 사후관리 계획
+- 상기 병목 과제 유관 부서 협조 조율 및 선행 지표 점검 진행 예정`;
+
+      document.getElementById('summaryOutput').value = report;
+      document.getElementById('summaryModal').classList.remove('hidden');
+    }
+
+    function closeSummaryModal() { document.getElementById('summaryModal').classList.add('hidden'); }
+
+    function copySummaryText() {
+      const text = document.getElementById('summaryOutput').value;
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('📄 경영진 보고용 1P 요약이 복사되었습니다!');
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => el.classList.add('translate-y-20', 'opacity-0'), 3200);
+    }
+  </script>
+</body>
+</html>
