@@ -34,7 +34,6 @@
         <button onclick="fetchFromGitHub()" id="refreshBtn" class="hidden px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
           🔄 새로고침
         </button>
-        <!-- 핵심: 수정 버튼 딱 하나 -->
         <button onclick="openBulkEditModal()" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition flex items-center gap-1.5">
           ✏️ 수정하기
         </button>
@@ -145,7 +144,7 @@
       </div>
     </section>
 
-    <!-- 메인 조회 테이블 (실수로 눌리지 않도록 깔끔한 읽기 전용 뷰) -->
+    <!-- 메인 조회 테이블 -->
     <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse min-w-[1000px]">
@@ -168,22 +167,18 @@
     </section>
   </main>
 
-  <!-- ========================================================= -->
-  <!-- 통합 일괄 수정 모달 ([✏️ 수정하기] 버튼 하나로 모든 내용 편집) -->
-  <!-- ========================================================= -->
+  <!-- 통합 일괄 수정 모달 -->
   <div id="bulkEditModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-2 sm:p-6">
     <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
       
-      <!-- 모달 헤더 -->
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-base font-bold flex items-center gap-2">✏️ 전체 과제 일괄 수정 및 등록</h3>
-          <p class="text-xs text-slate-300 mt-0.5">아래에서 수정할 항목만 고치거나 새 과제를 추가한 뒤 우측 하단 <b>[💾 수정사항 저장하기]</b>를 눌러주세요.</p>
+          <p class="text-xs text-slate-300 mt-0.5">수정할 항목만 고치거나 새 과제를 추가한 뒤 우측 하단 <b>[💾 수정사항 저장하기]</b>를 눌러주세요.</p>
         </div>
         <button onclick="closeBulkEditModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
       </div>
 
-      <!-- 모달 상단 작성자 입력 바 -->
       <div class="px-6 py-3 bg-blue-50 border-b border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2">
           <label class="text-xs font-bold text-blue-950 shrink-0">👤 수정자 이름/부서:</label>
@@ -194,12 +189,10 @@
         </button>
       </div>
 
-      <!-- 모달 본문: 과제 카드 리스트 (스크롤 영역) -->
       <div id="editModalBody" class="p-6 overflow-y-auto space-y-5 bg-slate-50 flex-1">
-        <!-- JS로 편집 카드 렌더링 -->
+        <!-- JS 렌더링 -->
       </div>
 
-      <!-- 모달 푸터: 취소 / 저장 -->
       <div class="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between shrink-0">
         <span class="text-xs text-slate-500" id="editTaskCountBadge">총 0개 과제 편집 중</span>
         <div class="flex items-center gap-2">
@@ -279,33 +272,45 @@
 
   <script>
     const DATA_FILE_PATH = 'dashboard-data.json';
-    const STORAGE_KEY = 'biz_plan_tracker_v5';
+    const STORAGE_KEY = 'biz_plan_tracker_v6';
     const GH_CONFIG_KEY = 'biz_plan_gh_config';
 
     const defaultTasks = [
       {
-        id: 't_kiosk_sales',
+        id: 't_kiosk_new_price',
         category: '매출 증대',
-        title: '2027 KIOSK 회수 중고기기 상품화 및 판매 활성화 (K20/K22/K24/LG)',
+        title: '2027 KIOSK 주력 신품 라인업(K24·K22) 표준 가격 정책 운영',
         owner: '무인솔루션사업실 / 영업부서',
         target: 0,
         actual: 0,
-        done: '2027년 회수 중고기기 상품화 품의 상신 및 등급 기준(S/A/B급·폐기) 수립',
-        next: '매월 1~5일 기기 점검, 5~7일 재작업 가능 모델·수량 영업 공유, 8~15일 물량 확정',
+        done: 'K24(270~320만원, 직접비 마진 31.4~36.7%) 및 K22(148~168만원, 직접비 마진 31.3~32.1%) 표준 납품가·손익 구조 수립 (2027.01.01 적용)',
+        next: '2027년 1월 1일 견적·발주분부터 표준 단가표 적용 및 수도권 납품 비중 확대를 통한 운송비(20만원 기준) 마진 방어',
+        blocker: '',
+        status: 'green'
+      },
+      {
+        id: 't_kiosk_refurb_sales',
+        category: '매출 증대',
+        title: 'KIOSK 리퍼(K24·K22·K20·LG) VAN 이원화 가격 정책 및 인바운드 판매',
+        owner: '무인솔루션사업실 / 영업·고객센터',
+        target: 0,
+        actual: 0,
+        done: 'VAN 귀속(O/X)별 표준 단가 확정(K20 45~70만, K22 100~130만, LG 170~210만, K24 220~260만원) 및 S/A/B급 상품화 프로세스 수립',
+        next: '고객센터 신규 인입 고객 대상 리퍼 단가 안내 개시 및 매월 5~15일 재작업 가능 수량 영업 확정',
         blocker: '품의 승인 후 월별 회수 물량 및 영업 수요 확정 필요',
         status: 'green'
       },
       {
-        id: 't_kiosk_cost',
+        id: 't_kiosk_cost_refurb',
         category: '원가 절감',
-        title: 'KIOSK 재작업·폐기 프로세스 운영 및 재고·보관비 절감 (외주처 3사 연계)',
+        title: 'KIOSK 회수기기 재작업·폐기 운영 및 K24 리퍼 원가·간접비 마진 개선',
         owner: '무인솔루션사업실 / 운영·재고 담당자',
         target: 0,
         actual: 0,
-        done: '대상 4종(K20·피에스플러스 381,000원 / K22·신흥정밀 850,000원 / K24·다올테크 1,400,000원 / LG·다올테크 985,000원, VAT 별도) 기준 단가 및 월간 점검·폐기 일정 정리',
-        next: '매월 1~31일 지정 구역 보관 및 6~10일 재작업 불가 기기 선별, 20~30일 폐기 품의 및 실폐기 진행',
-        blocker: '품의 승인 완료 및 외주 재작업처(피에스플러스, 신흥정밀, 다올테크) 물량·단가 최종 확정',
-        status: 'green'
+        done: '외주 재작업 단가(K20·피에스플러스 38.1만 / K22·신흥정밀 85만 / K24·다올테크 140만 / LG·다올테크 98.5만) 및 월간 점검·폐기 일정 수립',
+        next: '매월 1~10일 점검·폐기 선별(20~30일 실폐기) 및 K24 리퍼 외관 양호 기기 단순세척 출하 확대로 장비원가(182~196만) 하향 유도',
+        blocker: 'K24 리퍼 초기 간접비 마진(-3%~-11.8%) 방어를 위해 외관 양호 물량 선별 출하 및 수도권 운송비 절감 관리 필요',
+        status: 'amber'
       },
       {
         id: 't_proj_sample',
@@ -317,7 +322,7 @@
         done: '파일럿 대상 기관 2곳 섭외 및 제안서 발송 완료',
         next: '현장 네트워크 환경 점검 및 시범 단말기 설치',
         blocker: '',
-        status: 'amber'
+        status: 'green'
       }
     ];
 
@@ -328,7 +333,7 @@
       recentChanges: []
     };
 
-    let draftTasks = []; // 모달 편집용 임시 사본
+    let draftTasks = [];
     let currentCategory = 'ALL';
     let ghConfig = { owner: '', repo: '', branch: 'main', token: '' };
     let currentFileSha = null;
@@ -388,15 +393,13 @@
         appState = {
           tasks: JSON.parse(JSON.stringify(defaultTasks)),
           lastUpdated: new Date().toLocaleString('ko-KR'),
-          updatedBy: '초기 품의 반영',
+          updatedBy: '2027 가격정책·중고상품화 품의 반영',
           recentChanges: []
         };
       }
     }
 
-    // ==========================================
-    // 통합 수정 모달 로직 ([✏️ 수정하기] 버튼 하나)
-    // ==========================================
+    // 통합 수정 모달 로직
     function openBulkEditModal() {
       draftTasks = JSON.parse(JSON.stringify(appState.tasks));
       document.getElementById('editUpdaterInput').value = appState.updatedBy || '';
@@ -481,7 +484,7 @@
       if (!draftTasks[idx]) return;
       draftTasks[idx][field] = val;
       if (field === 'category') {
-        renderEditModalCards(); // 단위 라벨(%, 백만원) 즉시 갱신
+        renderEditModalCards();
       }
     }
 
@@ -531,9 +534,7 @@
       }
     }
 
-    // ==========================================
     // GitHub API 연동 로직
-    // ==========================================
     async function fetchFromGitHub(isInitial = false) {
       if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
       showToast('GitHub에서 최신 데이터를 불러오는 중...');
@@ -848,7 +849,6 @@
       }).join('');
     }
 
-    // GitHub 모달 제어
     function openGitHubModal() { document.getElementById('githubModal').classList.remove('hidden'); }
     function closeGitHubModal() { document.getElementById('githubModal').classList.add('hidden'); }
 
@@ -888,7 +888,6 @@
       });
     }
 
-    // 경영진 1P 요약 모달
     function openSummaryModal() {
       const today = new Date().toLocaleDateString('ko-KR');
       const salesRate = document.getElementById('salesRate').textContent;
