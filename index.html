@@ -29,7 +29,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">사업계획 사후관리 통합 대시보드</h1>
-            <span id="connectionBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">로컬 모드</span>
+            <span id="connectionBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">로컬 저장 모드</span>
           </div>
           <p class="text-xs text-slate-500 hidden sm:block">매출 증대 · 원가 절감 · 신규 프로젝트 | 3줄 업데이트 & 예외 관리 시스템</p>
         </div>
@@ -166,8 +166,8 @@
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/70 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
               <th class="py-3 px-3 w-28">구분</th>
-              <th class="py-3 px-3 w-44">과제명 / 담당자</th>
-              <th class="py-3 px-3 w-36 text-right">목표 / 실적</th>
+              <th class="py-3 px-3 w-48">과제명 / 담당자</th>
+              <th class="py-3 px-3 w-36 text-right">실적 / 목표</th>
               <th class="py-3 px-3 w-56">1️⃣ 이번 주 완료 (Done)</th>
               <th class="py-3 px-3 w-56">2️⃣ 다음 주 액션 (Next)</th>
               <th class="py-3 px-3 w-56">3️⃣ 병목 / 지원 필요 (Blocker)</th>
@@ -248,49 +248,48 @@
 
   <script>
     const DATA_FILE_PATH = 'dashboard-data.json';
-    const STORAGE_KEY = 'biz_plan_tracker_v3';
+    const STORAGE_KEY = 'biz_plan_tracker_v4';
     const GH_CONFIG_KEY = 'biz_plan_gh_config';
-    const LAST_SEEN_HASH_KEY = 'biz_plan_last_seen_update';
 
     const defaultTasks = [
       {
-        id: 't1',
+        id: 't_kiosk_sales',
         category: '매출 증대',
-        title: 'B2B 무인솔루션 신규 계약 확대',
-        owner: '김영업 매니저',
-        target: 500,
-        actual: 340,
+        title: '2027 KIOSK 회수 중고기기 상품화 및 판매 활성화 (K20/K22/K24/LG)',
+        owner: '무인솔루션사업실 / 영업부서',
+        target: 0,
+        actual: 0,
         unit: '백만원',
-        done: '주요 3개 고객사 현장 미팅 및 견적 발송 완료',
-        next: 'A사 최종 단가 조율 및 계약서 날인 진행',
-        blocker: '법무팀 표준 계약서 특약 조항 검토 지연 중',
-        status: 'amber'
-      },
-      {
-        id: 't2',
-        category: '원가 절감',
-        title: '관제 매뉴얼 표준화 및 외주 수수료 절감',
-        owner: '유지형 담당자',
-        target: 120,
-        actual: 85,
-        unit: '백만원',
-        done: '근무조별(A/B/C) 관제 응대 매뉴얼 및 QR 가이드 초안 수립',
-        next: '야간 시간대 콜 인입량 테스트 및 외주 단가 재협상',
-        blocker: '',
+        done: '2027년 회수 중고기기 상품화 품의 상신 및 등급 기준(S/A/B급·폐기) 수립',
+        next: '매월 1~5일 기기 점검, 5~7일 재작업 가능 모델·수량 영업 공유, 8~15일 물량 확정',
+        blocker: '품의 승인 후 월별 회수 물량 및 영업 수요 확정 필요',
         status: 'green'
       },
       {
-        id: 't3',
+        id: 't_kiosk_cost',
+        category: '원가 절감',
+        title: 'KIOSK 재작업·폐기 프로세스 운영 및 재고·보관비 절감 (외주처 3사 연계)',
+        owner: '무인솔루션사업실 / 운영·재고 담당자',
+        target: 0,
+        actual: 0,
+        unit: '백만원',
+        done: '대상 4종(K20·피에스플러스 381,000원 / K22·신흥정밀 850,000원 / K24·다올테크 1,400,000원 / LG·다올테크 985,000원, VAT 별도) 기준 단가 및 월간 점검·폐기 일정 정리',
+        next: '매월 1~31일 지정 구역 보관 및 6~10일 재작업 불가 기기 선별, 20~30일 폐기 품의 및 실폐기 진행',
+        blocker: '품의 승인 완료 및 외주 재작업처(피에스플러스, 신흥정밀, 다올테크) 물량·단가 최종 확정',
+        status: 'green'
+      },
+      {
+        id: 't_proj_sample',
         category: '신규 프로젝트',
-        title: '돌봄교실/요양시설 안전 키오스크 파일럿',
-        owner: '박기획 매니저',
+        title: '돌봄교실/요양시설 안전 키오스크 파일럿 (예시 항목)',
+        owner: '신규사업 담당자',
         target: 100,
         actual: 45,
         unit: '%',
         done: '파일럿 대상 기관 2곳 섭외 및 제안서 발송 완료',
         next: '현장 네트워크 환경 점검 및 시범 단말기 설치',
-        blocker: '설치 지원 엔지니어 일정 조율 필요 (운영팀 협조)',
-        status: 'red'
+        blocker: '',
+        status: 'amber'
       }
     ];
 
@@ -298,14 +297,13 @@
       tasks: [],
       lastUpdated: '',
       updatedBy: '',
-      recentChanges: [] // { taskId, taskTitle, fieldLabel, oldVal, newVal }
+      recentChanges: []
     };
 
     let currentCategory = 'ALL';
     let ghConfig = { owner: '', repo: '', branch: 'main', token: '' };
     let currentFileSha = null;
 
-    // 초기화
     window.addEventListener('DOMContentLoaded', async () => {
       loadGitHubConfigFromUrlOrStorage();
       if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
@@ -350,9 +348,9 @@
         saveBtn.innerHTML = '☁️ GitHub에 즉시 저장';
       } else {
         badge.textContent = '로컬 저장 모드';
-        badge.className = 'text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium';
+        badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium';
         refreshBtn.classList.add('hidden');
-        saveBtn.innerHTML = '💾 로컬 저장';
+        saveBtn.innerHTML = '☁️ 변경사항 저장';
       }
     }
 
@@ -364,13 +362,12 @@
         appState = {
           tasks: JSON.parse(JSON.stringify(defaultTasks)),
           lastUpdated: new Date().toLocaleString('ko-KR'),
-          updatedBy: '초기 템플릿',
+          updatedBy: '초기 품의 반영',
           recentChanges: []
         };
       }
     }
 
-    // GitHub에서 데이터 불러오기
     async function fetchFromGitHub(isInitial = false) {
       if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) return;
       showToast('GitHub에서 최신 데이터를 불러오는 중...');
@@ -386,7 +383,6 @@
         });
 
         if (res.status === 404) {
-          // 파일이 아직 없으면 기본 데이터로 초기화
           loadLocalData();
           renderAll();
           showToast('저장소에 데이터 파일이 없어 초기 화면을 표시합니다. [저장] 시 자동 생성됩니다.');
@@ -397,14 +393,12 @@
         const data = await res.json();
         currentFileSha = data.sha;
 
-        // UTF-8 Base64 디코딩
         const binaryStr = atob(data.content.replace(/\n/g, ''));
         const bytes = new Uint8Array(binaryStr.length);
         for (let i = 0; i < binaryStr.length; i++) bytes[i] = binaryStr.charCodeAt(i);
         const decodedJson = new TextDecoder('utf-8').decode(bytes);
         const remoteState = JSON.parse(decodedJson);
 
-        // 이전 로컬 상태와 비교하여 변경점 자동 추출
         const localSaved = localStorage.getItem(STORAGE_KEY);
         if (localSaved && !isInitial) {
           const prevState = JSON.parse(localSaved);
@@ -426,7 +420,6 @@
       }
     }
 
-    // 이전 상태와 현재 상태 비교(Diff)
     function computeDiffs(oldTasks, newTasks) {
       const changes = [];
       const fieldMap = {
@@ -463,14 +456,13 @@
       return changes;
     }
 
-    // GitHub 또는 로컬에 저장
     async function saveToGitHub() {
       const prevSaved = localStorage.getItem(STORAGE_KEY);
       const prevTasks = prevSaved ? JSON.parse(prevSaved).tasks : defaultTasks;
       const newDiffs = computeDiffs(prevTasks, appState.tasks);
 
       const updaterName = prompt('수정자 이름(또는 부서)을 입력해 주세요 (생략 가능):', appState.updatedBy || '담당자');
-      if (updaterName === null) return; // 취소 시 중단
+      if (updaterName === null) return;
 
       appState.lastUpdated = new Date().toLocaleString('ko-KR');
       appState.updatedBy = updaterName.trim() || '담당자';
@@ -490,7 +482,6 @@
       const url = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${DATA_FILE_PATH}`;
 
       try {
-        // 최신 SHA 확인 (충돌 방지)
         const getRes = await fetch(`${url}?ref=${ghConfig.branch || 'main'}`, {
           headers: { 'Authorization': `Bearer ${ghConfig.token}` },
           cache: 'no-store'
@@ -500,7 +491,6 @@
           currentFileSha = fileInfo.sha;
         }
 
-        // UTF-8 -> Base64 인코딩
         const jsonStr = JSON.stringify(appState, null, 2);
         const utf8Bytes = new TextEncoder().encode(jsonStr);
         let binary = '';
@@ -581,7 +571,6 @@
       document.getElementById('countRed').textContent = red;
       document.getElementById('blockerSummaryText').textContent = `병목/지원 요청 기재: ${blockers}건`;
 
-      // 매출 증대
       const salesTasks = tasks.filter(t => t.category === '매출 증대');
       const sTarget = salesTasks.reduce((acc, t) => acc + (Number(t.target) || 0), 0);
       const sActual = salesTasks.reduce((acc, t) => acc + (Number(t.actual) || 0), 0);
@@ -590,7 +579,6 @@
       document.getElementById('salesActual').innerHTML = `${sActual.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${sTarget.toLocaleString()}</span>`;
       document.getElementById('salesBar').style.width = `${Math.min(sRate, 100)}%`;
 
-      // 원가 절감
       const costTasks = tasks.filter(t => t.category === '원가 절감');
       const cTarget = costTasks.reduce((acc, t) => acc + (Number(t.target) || 0), 0);
       const cActual = costTasks.reduce((acc, t) => acc + (Number(t.actual) || 0), 0);
@@ -599,7 +587,6 @@
       document.getElementById('costActual').innerHTML = `${cActual.toLocaleString()} <span class="text-xs font-normal text-slate-500">/ ${cTarget.toLocaleString()}</span>`;
       document.getElementById('costBar').style.width = `${Math.min(cRate, 100)}%`;
 
-      // 신규 프로젝트
       const projTasks = tasks.filter(t => t.category === '신규 프로젝트');
       const pAvg = projTasks.length > 0
         ? Math.round(projTasks.reduce((acc, t) => acc + (Number(t.actual) || 0), 0) / projTasks.length)
@@ -753,7 +740,6 @@
       renderAll();
     }
 
-    // GitHub 모달 제어
     function openGitHubModal() { document.getElementById('githubModal').classList.remove('hidden'); }
     function closeGitHubModal() { document.getElementById('githubModal').classList.add('hidden'); }
 
@@ -793,7 +779,6 @@
       });
     }
 
-    // 경영진 1P 요약 모달
     function openSummaryModal() {
       const today = new Date().toLocaleDateString('ko-KR');
       const salesRate = document.getElementById('salesRate').textContent;
@@ -802,7 +787,7 @@
 
       const issues = appState.tasks.filter(t => t.status !== 'green' || (t.blocker && t.blocker.trim() !== ''));
       const issueLines = issues.length > 0
-        ? issues.map(t => `- [${t.status === 'red' ? '🔴위험' : '🟡주의'}] ${t.category} | ${t.title} (${t.owner})\n  · 병목/지원요청: ${t.blocker || '일정 지연 주의'}\n  · 차주 대응: ${t.next}`).join('\n')
+        ? issues.map(t => `- [${t.status === 'red' ? '🔴위험' : t.status === 'amber' ? '🟡주의' : '🟢정상'}] ${t.category} | ${t.title} (${t.owner})\n  · 병목/지원요청: ${t.blocker || '일정 지연 주의'}\n  · 차주 대응: ${t.next}`).join('\n')
         : '- 현재 특이 병목 사항 없이 전 과제 정상(🟢) 순항 중';
 
       const report = `[주간 사업계획 사후관리 1P 핵심 요약] (${today})
