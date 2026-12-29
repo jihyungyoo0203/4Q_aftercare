@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2027 품의 사후관리 비서 대시보드 (D-day 독촉·담당자 추적)</title>
+  <title>2027 품의 사후관리 비서 대시보드 (D-day 독촉 · 간트차트)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -13,6 +13,8 @@
     @keyframes pulseRed { 0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.35); } 50% { box-shadow: 0 0 0 5px rgba(225, 29, 72, 0); } }
     .overdue-pulse { animation: pulseRed 2s infinite; }
     .chk-row { transition: background-color 0.15s ease, opacity 0.15s ease; }
+    .gantt-bar { transition: transform 0.12s ease, filter 0.12s ease; }
+    .gantt-bar:hover { transform: scaleY(1.12); filter: brightness(0.95); }
   </style>
 </head>
 <body class="pb-20">
@@ -24,11 +26,14 @@
         <div class="w-9 h-9 rounded-lg bg-slate-900 text-white flex items-center justify-center font-extrabold text-sm shrink-0">27</div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">2027 품의 사후관리 비서 대시보드</h1>
-          <p class="text-xs text-slate-500 hidden sm:block">D-day 긴급도 자동 경고 · 지연/임박 원클릭 독촉 멘트 · 담당자별 병목 추적</p>
+          <p class="text-xs text-slate-500 hidden sm:block">D-day 긴급도 자동 경고 · 지연/임박 원클릭 독촉 · 과제별 간트차트</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 flex-wrap justify-end">
+        <button onclick="openGanttModal()" class="px-3 py-2 text-xs font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 rounded-lg transition shadow-2xs">
+          📈 간트차트
+        </button>
         <button onclick="openAllProposalsModal()" class="px-3 py-2 text-xs font-extrabold text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition">
           📑 16대 품의 전체보기
         </button>
@@ -101,7 +106,7 @@
         <div class="flex items-center gap-2 flex-wrap">
           <span class="px-2.5 py-1 rounded-full bg-slate-900 text-white text-[11px] font-extrabold">기준일</span>
           <input type="date" id="simDateInput" onchange="onSimDateChange()" class="bg-slate-50 text-slate-900 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold focus:outline-blue-600">
-          <button onclick="resetToToday()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">오늘(12/28)</button>
+          <button onclick="resetToToday()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">오늘(12/29)</button>
           <button onclick="simulateDate('2026-12-31')" class="px-2.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-lg text-xs font-bold">12/31 앱시연</button>
           <button onclick="simulateDate('2027-01-05')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold">1/5 월초·중고</button>
           <button onclick="simulateDate('2027-01-08')" class="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-lg text-xs font-bold">1/8 AI시연</button>
@@ -183,6 +188,33 @@
 
   </main>
 
+  <!-- [별도 모달] 과제별 간트차트 -->
+  <div id="ganttModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-[1440px] w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-indigo-950 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-extrabold">📈 16대 품의 과제별 간트차트 (2026.12.20 ~ 2027.04.30)</h3>
+          <p class="text-xs text-indigo-200 mt-0.5">빨간 점선이 현재 기준일입니다 · 막대를 클릭하면 해당 담당자 독촉 멘트가 즉시 복사됩니다.</p>
+        </div>
+        <button onclick="closeGanttModal()" class="text-indigo-200 hover:text-white text-xl font-bold px-2">✕</button>
+      </div>
+
+      <!-- 범례 -->
+      <div class="px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 text-[11px] font-bold shrink-0">
+        <div class="flex items-center gap-3 flex-wrap">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-600 inline-block"></span> 기한 경과(지연)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span> D-0~D-3 초긴급</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-600 inline-block"></span> 진행중</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600 inline-block"></span> 완료</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-purple-500 inline-block"></span> 정기/상시 반복</span>
+        </div>
+        <span class="text-rose-600">│ 빨간 점선 = 기준일(<span id="ganttRefDateText"></span>)</span>
+      </div>
+
+      <div id="ganttContainer" class="overflow-y-auto overflow-x-auto flex-1 p-5 space-y-1"></div>
+    </div>
+  </div>
+
   <!-- [별도 모달] 16대 품의 전체보기 -->
   <div id="allProposalsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-[1440px] w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
@@ -201,7 +233,7 @@
               <th class="py-3 px-4 w-52">품의 구분 (문서번호)</th>
               <th class="py-3 px-4 w-60">세부 과제</th>
               <th class="py-3 px-4">상세 내용</th>
-              <th class="py-3 px-4 w-36">마감 / 담당</th>
+              <th class="py-3 px-4 w-40">마감 / 담당</th>
               <th class="py-3 px-4 w-64 text-center">상태 체크 · 독촉</th>
             </tr>
           </thead>
@@ -316,7 +348,7 @@
         <input type="text" id="newPropTitle" placeholder="품의 제목 (예: ⑰ 2027 신규 과제)" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
         <input type="text" id="newSubTitle" placeholder="세부 실행 항목명" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
         <div class="grid grid-cols-2 gap-2">
-          <input type="text" id="newOwner" placeholder="담당자 (예: 이수연)" class="border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
+          <input type="text" id="newOwner" placeholder="담당자 (예: 유지형)" class="border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
           <input type="date" id="newTargetDate" class="border border-slate-300 rounded-lg px-3 py-2 font-semibold" />
         </div>
         <select id="newRule" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-semibold">
@@ -351,53 +383,56 @@
   <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50"></div>
 
   <script>
-    const EVAL_STORAGE_KEY = 'unmanned_4q_eval_state_v7';
-    const CUSTOM_PROPOSALS_KEY = 'unmanned_4q_custom_proposals_v7';
-    const RECIPIENT_LIST_KEY = 'unmanned_4q_recipient_list_v7';
+    const EVAL_STORAGE_KEY = 'unmanned_4q_eval_state_v8';
+    const CUSTOM_PROPOSALS_KEY = 'unmanned_4q_custom_proposals_v8';
+    const RECIPIENT_LIST_KEY = 'unmanned_4q_recipient_list_v8';
 
     const baseProposalItems = [
-      { id: 'm1_1', proposal: '① 무인운영 모바일앱 개발_SW', docMeta: '26-UB 44-00487 · 이정환', owner: '이정환', subTitle: '1-1. UI/UX·관제톡(IONE)·PMS/CCTV 연동 개발', detail: '13개 과제 개발 및 IONE 관제톡 개발', schedule: '~2026.12.24', rule: 'specific_date', targetDate: '2026-12-24', status: 'done', note: '주요 기능 개발 완료' },
-      { id: 'm1_2', proposal: '① 무인운영 모바일앱 개발_SW', docMeta: '26-UB 44-00487 · 이정환', owner: '이정환', subTitle: '1-2. 통합 테스트(12/25~30) 및 12/31 내부 시연', detail: 'iOS·Android·백엔드·PMS·CCTV 통합 검증 및 유관부서 시연', schedule: '2026.12.31', rule: 'specific_date', targetDate: '2026-12-31', status: 'report', note: '시연 결과 및 시범운영 전환 보고 필요' },
-      { id: 'm1_3', proposal: '① 무인운영 모바일앱 개발_SW', docMeta: '26-UB 44-00487 · 이정환', owner: '이정환', subTitle: '1-3. 현장 시범운영 및 매니저·하우스키퍼 권한 추가', detail: '현장 점주 시범운영 및 의견 수렴', schedule: '2027.01.08', rule: 'specific_date', targetDate: '2027-01-08', status: 'progress', note: '피드백 수렴 예정' },
-      { id: 'm1_4', proposal: '① 무인운영 모바일앱 개발_SW', docMeta: '26-UB 44-00487 · 이정환', owner: '이정환', subTitle: '1-4. 양대 앱스토어 정식 출시 및 전체 업장 확대', detail: 'App Store · Play Store 정식 출시', schedule: '2027.01.20', rule: 'specific_date', targetDate: '2027-01-20', status: 'report', note: '출시 승인 보고 필요' },
-      { id: 'm2_1', proposal: '② 무인숙박 영업파트 업무 분장', docMeta: '26-UB 44-00518 · 이수연', owner: '이수연', subTitle: '2-1. 2027 목표 360 Site 배분 및 신규인원 채용', detail: '인수(50)·위탁(50)·대리점(150)·인바운드(50)·거점(60)', schedule: '2027.01.15', rule: 'specific_date', targetDate: '2027-01-15', status: 'progress', note: '신규 인원 온보딩 확인' },
+      { id: 'm1_1', proposal: '① 무인운영 모바일앱 개발_SW', docMeta: '26-UB 44-00487 · 이정환', owner: '이정환', subTitle: '1-1. UI/UX·관제톡(IONE)·PMS/CCTV 연동 개발', detail: '13개 과제 개발 및 IONE 관제톡 개발', startDate: '2026-12-20', schedule: '~2026.12.24', rule: 'specific_date', targetDate: '2026-12-24', status: 'done', note: '주요 기능 개발 완료' },
+      { id: 'm1_2', proposal: '① 무인운영 모바일앱 개발_SW', docMeta: '26-UB 44-00487 · 이정환', owner: '이정환', subTitle: '1-2. 통합 테스트(12/25~30) 및 12/31 내부 시연', detail: 'iOS·Android·백엔드·PMS·CCTV 통합 검증 및 유관부서 시연', startDate: '2026-12-25', schedule: '2026.12.31', rule: 'specific_date', targetDate: '2026-12-31', status: 'report', note: '시연 결과 및 시범운영 전환 보고 필요' },
+      { id: 'm1_3', proposal: '① 무인운영 모바일앱 개발_SW', docMeta: '26-UB 44-00487 · 이정환', owner: '이정환', subTitle: '1-3. 현장 시범운영 및 매니저·하우스키퍼 권한 추가', detail: '현장 점주 시범운영 및 의견 수렴', startDate: '2027-01-01', schedule: '2027.01.08', rule: 'specific_date', targetDate: '2027-01-08', status: 'progress', note: '피드백 수렴 예정' },
+      { id: 'm1_4', proposal: '① 무인운영 모바일앱 개발_SW', docMeta: '26-UB 44-00487 · 이정환', owner: '이정환', subTitle: '1-4. 양대 앱스토어 정식 출시 및 전체 업장 확대', detail: 'App Store · Play Store 정식 출시', startDate: '2027-01-09', schedule: '2027.01.20', rule: 'specific_date', targetDate: '2027-01-20', status: 'report', note: '출시 승인 보고 필요' },
+      { id: 'm2_1', proposal: '② 무인숙박 영업파트 업무 분장', docMeta: '26-UB 44-00518 · 이수연', owner: '이수연', subTitle: '2-1. 2027 목표 360 Site 배분 및 신규인원 채용', detail: '인수(50)·위탁(50)·대리점(150)·인바운드(50)·거점(60)', startDate: '2026-12-20', schedule: '2027.01.15', rule: 'specific_date', targetDate: '2027-01-15', status: 'progress', note: '신규 인원 온보딩 확인' },
       { id: 'm2_2', proposal: '② 무인숙박 영업파트 업무 분장', docMeta: '26-UB 44-00518 · 이수연', owner: '윤상필', subTitle: '2-2. 인수·위탁사·인바운드 월 1회 파이프라인 점검', detail: '스테이뷰·낭만지기·벤디트 고객 / 호텔스카이파크 등', schedule: '매월 말일', rule: 'month_end', status: 'progress', note: '' },
       { id: 'm2_3', proposal: '② 무인숙박 영업파트 업무 분장', docMeta: '26-UB 44-00518 · 이수연', owner: '유승현', subTitle: '2-3. 월간 대리점 실적 리포트(1월~) 정례화', detail: '6개 거점(천안·창원·대구·청주·가평·대전) 관리', schedule: '매월 1~10일', rule: 'month_early', status: 'progress', note: '' },
-      { id: 'm3_1', proposal: '③ 등하교 대리점 강화', docMeta: '26-UB 44-00513 · 이수연', owner: '이수연', subTitle: '3-1. 대리점 상·중·하 등급 구분 및 사업계획서 검증', detail: '상: 오맥스 외 5대사 / 중: 아이디러리소스 외 9개사', schedule: '2027.01 시행', rule: 'specific_date', targetDate: '2027-01-05', status: 'progress', note: '' },
-      { id: 'm3_2', proposal: '③ 등하교 대리점 강화', docMeta: '26-UB 44-00513 · 이수연', owner: '이수연', subTitle: '3-2. 예산 A~D 단계별 대리점 공동 영업 추진', detail: '예산편성→심사→확정→교부·집행 단계별 매칭', schedule: '상시', rule: 'always', status: 'progress', note: '' },
-      { id: 'm4_1', proposal: '④ 무인운영 제휴협력사·대리점 영업', docMeta: '26-UB 44-00511 · 유승현', owner: '유승현', subTitle: '4-1. 엑세스·온다·호텔스토리 1Q 내 2개사 정식 제휴', detail: 'OTT·CMS 연동 및 호텔페어 공동 참여', schedule: '2027.01.31', rule: 'specific_date', targetDate: '2027-01-31', status: 'progress', note: '' },
-      { id: 'm4_2', proposal: '④ 무인운영 제휴협력사·대리점 영업', docMeta: '26-UB 44-00511 · 유승현', owner: '유승현', subTitle: '4-2. 울산·천안·숙사연 간담회 및 쇼룸 운영', detail: '천안지회 1월 간담회 및 호텔페어', schedule: '2027.01.15', rule: 'specific_date', targetDate: '2027-01-15', status: 'progress', note: '' },
-      { id: 'm4_3', proposal: '④ 무인운영 제휴협력사·대리점 영업', docMeta: '26-UB 44-00511 · 유승현', owner: '유승현', subTitle: '4-3. 관제 인수·침탈(아이크루·이루다랩·스테이뷰)', detail: '이루다랩·호텔스카이파크 1월 미팅', schedule: '2027.03.15', rule: 'specific_date', targetDate: '2027-03-15', status: 'progress', note: '' },
-      { id: 'm5_1', proposal: '⑤ 관제 경쟁력 제고의 건', docMeta: '26-UB 44-00504 · 이수연', owner: '이수연', subTitle: '5-1. 표준 관제 매뉴얼·QR 셀프가이드 1차 피드백 수렴', detail: '관제센터 배포 후 실무진 1차 적합성 검토', schedule: '2026.12.31', rule: 'specific_date', targetDate: '2026-12-31', status: 'report', note: '실무진 1차 피드백 결과 확인' },
-      { id: 'm5_2', proposal: '⑤ 관제 경쟁력 제고의 건', docMeta: '26-UB 44-00504 · 이수연', owner: '이수연', subTitle: '5-2. 2차 매뉴얼 보완 및 관제 수수료 절감 추진', detail: 'QR·톡 연계 개발팀 일정 협의 병행', schedule: '2027.04.30', rule: 'specific_date', targetDate: '2027-04-30', status: 'progress', note: '' },
-      { id: 'm6_1', proposal: '⑥ 무인운영 솔루션 협력사 강화', docMeta: '26-UB 44-00497 · 장성훈', owner: '장성훈', subTitle: '6-1. 플리트소프트 PMS-OTA 9개 채널 연동 검증', detail: '국내4·해외5 채널 연동 검증 완료 확인', schedule: '2026.12.24', rule: 'specific_date', targetDate: '2026-12-24', status: 'done', note: '검증 완료' },
-      { id: 'm6_2', proposal: '⑥ 무인운영 솔루션 협력사 강화', docMeta: '26-UB 44-00497 · 장성훈', owner: '장성훈', subTitle: '6-2. 신규 숙박업소 1개소 플리트소프트 최초 도입', detail: '공급·대리점 수수료 조건 별도 품의 상신', schedule: '2027.01.15', rule: 'specific_date', targetDate: '2027-01-15', status: 'report', note: '도입 업소 선정 및 계약 품의 필요' },
-      { id: 'm7_1', proposal: '⑦ 등하교 표준 단가 정책', docMeta: '26-UB 44-00495 · 이수연', owner: '이수연', subTitle: '7-1. AIBOX·IP스피커 S/W 적합성 검증 및 단가인하 시행', detail: '적합성 검증 후 직접비 마진 22.65% 적용', schedule: '2027.02.05', rule: 'specific_date', targetDate: '2027-02-05', status: 'report', note: '' },
-      { id: 'm7_2', proposal: '⑦ 등하교 표준 단가 정책', docMeta: '26-UB 44-00495 · 이수연', owner: '이수연', subTitle: '7-2. 학교장터 금액별 견적 기준 준수', detail: '200만 생략 / 2천만 1인 수의 / 1억 2인 전자견적', schedule: '상시', rule: 'always', status: 'done', note: '' },
-      { id: 'm8_1', proposal: '⑧ 운영 안정화·인프라 관리체계', docMeta: '26-UB 44-00494 · 이정환', owner: '이정환', subTitle: '8-1. 콜센터 장애 알림 확대 및 보존기간 수정품의', detail: '법무·IT기획 검토 후 수정 품의 상신', schedule: '2026.12.31', rule: 'specific_date', targetDate: '2026-12-31', status: 'report', note: '수정 품의 일정 확인 필요' },
-      { id: 'm8_2', proposal: '⑧ 운영 안정화·인프라 관리체계', docMeta: '26-UB 44-00494 · 이정환', owner: '이정환', subTitle: '8-2. 통합발권 개인정보 마스킹·2개월 삭제 적용', detail: '전화번호 1일 마스킹 / 2개월 후 삭제', schedule: '2027.01.31', rule: 'specific_date', targetDate: '2027-01-31', status: 'progress', note: '' },
-      { id: 'm8_3', proposal: '⑧ 운영 안정화·인프라 관리체계', docMeta: '26-UB 44-00494 · 이정환', owner: '이정환', subTitle: '8-3. 5년 경과·종료 업장 전체 데이터 파기', detail: 'TOPS·스터디카페·통합발권 단계적 파기', schedule: '2027.02.28', rule: 'specific_date', targetDate: '2027-02-28', status: 'progress', note: '' },
+      // ③ 등하교 대리점 강화 -> 윤상필, 김효중
+      { id: 'm3_1', proposal: '③ 등하교 대리점 강화', docMeta: '26-UB 44-00513 · 윤상필, 김효중', owner: '윤상필, 김효중', subTitle: '3-1. 대리점 상·중·하 등급 구분 및 사업계획서 검증', detail: '상: 오맥스 외 5대사 / 중: 아이디러리소스 외 9개사', startDate: '2026-12-22', schedule: '2027.01.05', rule: 'specific_date', targetDate: '2027-01-05', status: 'progress', note: '' },
+      { id: 'm3_2', proposal: '③ 등하교 대리점 강화', docMeta: '26-UB 44-00513 · 윤상필, 김효중', owner: '윤상필, 김효중', subTitle: '3-2. 예산 A~D 단계별 대리점 공동 영업 추진', detail: '예산편성→심사→확정→교부·집행 단계별 매칭', schedule: '상시', rule: 'always', status: 'progress', note: '' },
+      { id: 'm4_1', proposal: '④ 무인운영 제휴협력사·대리점 영업', docMeta: '26-UB 44-00511 · 유승현', owner: '유승현', subTitle: '4-1. 엑세스·온다·호텔스토리 1Q 내 2개사 정식 제휴', detail: 'OTT·CMS 연동 및 호텔페어 공동 참여', startDate: '2026-12-20', schedule: '2027.01.31', rule: 'specific_date', targetDate: '2027-01-31', status: 'progress', note: '' },
+      { id: 'm4_2', proposal: '④ 무인운영 제휴협력사·대리점 영업', docMeta: '26-UB 44-00511 · 유승현', owner: '유승현', subTitle: '4-2. 울산·천안·숙사연 간담회 및 쇼룸 운영', detail: '천안지회 1월 간담회 및 호텔페어', startDate: '2026-12-26', schedule: '2027.01.15', rule: 'specific_date', targetDate: '2027-01-15', status: 'progress', note: '' },
+      { id: 'm4_3', proposal: '④ 무인운영 제휴협력사·대리점 영업', docMeta: '26-UB 44-00511 · 유승현', owner: '유승현', subTitle: '4-3. 관제 인수·침탈(아이크루·이루다랩·스테이뷰)', detail: '이루다랩·호텔스카이파크 1월 미팅', startDate: '2027-01-01', schedule: '2027.03.15', rule: 'specific_date', targetDate: '2027-03-15', status: 'progress', note: '' },
+      // ⑤ 관제 경쟁력 제고의 건 -> 유지형
+      { id: 'm5_1', proposal: '⑤ 관제 경쟁력 제고의 건', docMeta: '26-UB 44-00504 · 유지형', owner: '유지형', subTitle: '5-1. 표준 관제 매뉴얼·QR 셀프가이드 1차 피드백 수렴', detail: '관제센터 배포 후 실무진 1차 적합성 검토', startDate: '2026-12-20', schedule: '2026.12.31', rule: 'specific_date', targetDate: '2026-12-31', status: 'report', note: '실무진 1차 피드백 결과 확인' },
+      { id: 'm5_2', proposal: '⑤ 관제 경쟁력 제고의 건', docMeta: '26-UB 44-00504 · 유지형', owner: '유지형', subTitle: '5-2. 2차 매뉴얼 보완 및 관제 수수료 절감 추진', detail: 'QR·톡 연계 개발팀 일정 협의 병행', startDate: '2027-01-15', schedule: '2027.04.30', rule: 'specific_date', targetDate: '2027-04-30', status: 'progress', note: '' },
+      { id: 'm6_1', proposal: '⑥ 무인운영 솔루션 협력사 강화', docMeta: '26-UB 44-00497 · 장성훈', owner: '장성훈', subTitle: '6-1. 플리트소프트 PMS-OTA 9개 채널 연동 검증', detail: '국내4·해외5 채널 연동 검증 완료 확인', startDate: '2026-12-20', schedule: '2026.12.24', rule: 'specific_date', targetDate: '2026-12-24', status: 'done', note: '검증 완료' },
+      { id: 'm6_2', proposal: '⑥ 무인운영 솔루션 협력사 강화', docMeta: '26-UB 44-00497 · 장성훈', owner: '장성훈', subTitle: '6-2. 신규 숙박업소 1개소 플리트소프트 최초 도입', detail: '공급·대리점 수수료 조건 별도 품의 상신', startDate: '2026-12-28', schedule: '2027.01.15', rule: 'specific_date', targetDate: '2027-01-15', status: 'report', note: '도입 업소 선정 및 계약 품의 필요' },
+      // ⑦ 등하교 표준 단가 정책 -> 김효중
+      { id: 'm7_1', proposal: '⑦ 등하교 표준 단가 정책', docMeta: '26-UB 44-00495 · 김효중', owner: '김효중', subTitle: '7-1. AIBOX·IP스피커 S/W 적합성 검증 및 단가인하 시행', detail: '적합성 검증 후 직접비 마진 22.65% 적용', startDate: '2027-01-02', schedule: '2027.02.05', rule: 'specific_date', targetDate: '2027-02-05', status: 'report', note: '' },
+      { id: 'm7_2', proposal: '⑦ 등하교 표준 단가 정책', docMeta: '26-UB 44-00495 · 김효중', owner: '김효중', subTitle: '7-2. 학교장터 금액별 견적 기준 준수', detail: '200만 생략 / 2천만 1인 수의 / 1억 2인 전자견적', schedule: '상시', rule: 'always', status: 'done', note: '' },
+      { id: 'm8_1', proposal: '⑧ 운영 안정화·인프라 관리체계', docMeta: '26-UB 44-00494 · 이정환', owner: '이정환', subTitle: '8-1. 콜센터 장애 알림 확대 및 보존기간 수정품의', detail: '법무·IT기획 검토 후 수정 품의 상신', startDate: '2026-12-20', schedule: '2026.12.31', rule: 'specific_date', targetDate: '2026-12-31', status: 'report', note: '수정 품의 일정 확인 필요' },
+      { id: 'm8_2', proposal: '⑧ 운영 안정화·인프라 관리체계', docMeta: '26-UB 44-00494 · 이정환', owner: '이정환', subTitle: '8-2. 통합발권 개인정보 마스킹·2개월 삭제 적용', detail: '전화번호 1일 마스킹 / 2개월 후 삭제', startDate: '2026-12-25', schedule: '2027.01.31', rule: 'specific_date', targetDate: '2027-01-31', status: 'progress', note: '' },
+      { id: 'm8_3', proposal: '⑧ 운영 안정화·인프라 관리체계', docMeta: '26-UB 44-00494 · 이정환', owner: '이정환', subTitle: '8-3. 5년 경과·종료 업장 전체 데이터 파기', detail: 'TOPS·스터디카페·통합발권 단계적 파기', startDate: '2027-01-05', schedule: '2027.02.28', rule: 'specific_date', targetDate: '2027-02-28', status: 'progress', note: '' },
       { id: 'm8_4', proposal: '⑧ 운영 안정화·인프라 관리체계', docMeta: '26-UB 44-00494 · 이정환', owner: '이정환', subTitle: '8-4. [매월 품의] 인프라 점검·데이터 파기 보고', detail: '매월 내부 품의 보고 필수 (27.01~)', schedule: '매월 말일', rule: 'month_end', status: 'report', note: '' },
-      { id: 'm9_1', proposal: '⑨ 신분증·여권인식기 부품 대체', docMeta: '26-UB 44-00493 · 이수연', owner: '이수연', subTitle: '9-1. 일반·슬림 기구물 개발 및 OCR 연동 검증', detail: '대당 607,500원 절감 · 함체 발주 전 필수', schedule: '2027.01.10', rule: 'specific_date', targetDate: '2027-01-10', status: 'progress', note: '' },
-      { id: 'm9_2', proposal: '⑨ 신분증·여권인식기 부품 대체', docMeta: '26-UB 44-00493 · 이수연', owner: '이수연', subTitle: '9-2. 기존 재고 21대 소진 및 신규 함체 적용', detail: '일반형 9대, K24 슬림형 12대 소진 후 적용', schedule: '2027.01.20', rule: 'specific_date', targetDate: '2027-01-20', status: 'report', note: '' },
-      { id: 'm10_1', proposal: '⑩ 스마트 AI 프런트 개발_SW', docMeta: '26-UB 44-00488 · 이정환', owner: '이정환', subTitle: '10-1. AI 프런트 및 OCR·얼굴비교 AGENT 개발 완료', detail: '다국어 음성안내·FAQ·IONE 관제 연결', schedule: '2027.01.07', rule: 'specific_date', targetDate: '2027-01-07', status: 'progress', note: '' },
-      { id: 'm10_2', proposal: '⑩ 스마트 AI 프런트 개발_SW', docMeta: '26-UB 44-00488 · 이정환', owner: '이정환', subTitle: '10-2. 27.01.08 내부 시연 및 1개소 시범 적용', detail: '영업팀 협의 선정 업장 시범 운영', schedule: '2027.01.08', rule: 'specific_date', targetDate: '2027-01-08', status: 'report', note: '' },
-      { id: 'm11_1', proposal: '⑪ 무인숙박 제품 정형화', docMeta: '26-UB 44-00486 · 장성훈', owner: '장성훈', subTitle: '11-1. 표준 모델 4종(G1·G2·S1·S2) 원가 적용', detail: '신규 개업 업소만 CAT 단말기 제공', schedule: '2027.01.01', rule: 'specific_date', targetDate: '2027-01-01', status: 'done', note: '' },
+      { id: 'm9_1', proposal: '⑨ 신분증·여권인식기 부품 대체', docMeta: '26-UB 44-00493 · 이수연', owner: '이수연', subTitle: '9-1. 일반·슬림 기구물 개발 및 OCR 연동 검증', detail: '대당 607,500원 절감 · 함체 발주 전 필수', startDate: '2026-12-20', schedule: '2027.01.10', rule: 'specific_date', targetDate: '2027-01-10', status: 'progress', note: '' },
+      { id: 'm9_2', proposal: '⑨ 신분증·여권인식기 부품 대체', docMeta: '26-UB 44-00493 · 이수연', owner: '이수연', subTitle: '9-2. 기존 재고 21대 소진 및 신규 함체 적용', detail: '일반형 9대, K24 슬림형 12대 소진 후 적용', startDate: '2027-01-05', schedule: '2027.01.20', rule: 'specific_date', targetDate: '2027-01-20', status: 'report', note: '' },
+      { id: 'm10_1', proposal: '⑩ 스마트 AI 프런트 개발_SW', docMeta: '26-UB 44-00488 · 이정환', owner: '이정환', subTitle: '10-1. AI 프런트 및 OCR·얼굴비교 AGENT 개발 완료', detail: '다국어 음성안내·FAQ·IONE 관제 연결', startDate: '2026-12-20', schedule: '2027.01.07', rule: 'specific_date', targetDate: '2027-01-07', status: 'progress', note: '' },
+      { id: 'm10_2', proposal: '⑩ 스마트 AI 프런트 개발_SW', docMeta: '26-UB 44-00488 · 이정환', owner: '이정환', subTitle: '10-2. 27.01.08 내부 시연 및 1개소 시범 적용', detail: '영업팀 협의 선정 업장 시범 운영', startDate: '2027-01-05', schedule: '2027.01.08', rule: 'specific_date', targetDate: '2027-01-08', status: 'report', note: '' },
+      { id: 'm11_1', proposal: '⑪ 무인숙박 제품 정형화', docMeta: '26-UB 44-00486 · 장성훈', owner: '장성훈', subTitle: '11-1. 표준 모델 4종(G1·G2·S1·S2) 원가 적용', detail: '신규 개업 업소만 CAT 단말기 제공', startDate: '2026-12-20', schedule: '2027.01.01', rule: 'specific_date', targetDate: '2027-01-01', status: 'done', note: '' },
       { id: 'm11_2', proposal: '⑪ 무인숙박 제품 정형화', docMeta: '26-UB 44-00486 · 장성훈', owner: '장성훈', subTitle: '11-2. 추가옵션 고객 청구 기준 수립(수정품의)', detail: '경량형 AIBOX 개발 시 NVR 대체', schedule: '상시', rule: 'always', status: 'report', note: '' },
-      { id: 'm12_1', proposal: '⑫ 협력업체 SLA 제도 도입', docMeta: '26-KB 43-06332 · 김대식', owner: '김대식', subTitle: '12-1. 버텍스·다올·금성 변경합의서 체결 확인', detail: '법무 검토 반영 상호 협의 변경합의서 날인', schedule: '2026.12.31', rule: 'specific_date', targetDate: '2026-12-31', status: 'report', note: '27.01 시행 전 필수 날인' },
+      { id: 'm12_1', proposal: '⑫ 협력업체 SLA 제도 도입', docMeta: '26-KB 43-06332 · 김대식', owner: '김대식', subTitle: '12-1. 버텍스·다올·금성 변경합의서 체결 확인', detail: '법무 검토 반영 상호 협의 변경합의서 날인', startDate: '2026-12-20', schedule: '2026.12.31', rule: 'specific_date', targetDate: '2026-12-31', status: 'report', note: '27.01 시행 전 필수 날인' },
       { id: 'm12_2', proposal: '⑫ 협력업체 SLA 제도 도입', docMeta: '26-KB 43-06332 · 김대식', owner: '김대식', subTitle: '12-2. [매월 1회] 1,000점 SLA 평가·패널티 품의', detail: '3등급 -1% / 4등급 -3% / 5등급 -5%', schedule: '매월 말일', rule: 'month_end', status: 'progress', note: '' },
       { id: 'm13_1', proposal: '⑬ 무인·등하교 설치 프로세스', docMeta: '26-KB 43-06331 · 김대식', owner: '김대식', subTitle: '13-1. 버텍스 현장 부자재 월별 청구 정산', detail: '멀티탭·몰딩·공유기 사진 증빙 월별 취합', schedule: '매월 말일', rule: 'month_end', status: 'done', note: '' },
-      { id: 'm13_2', proposal: '⑬ 무인·등하교 설치 프로세스', docMeta: '26-KB 43-06331 · 김대식', owner: '김대식', subTitle: '13-2. 플리트소프트 개인정보 처리 계약서 상신', detail: '학생 리스트 개인정보 위탁 계약', schedule: '2027.01.20', rule: 'specific_date', targetDate: '2027-01-20', status: 'report', note: '' },
-      { id: 'm14_1', proposal: '⑭ 영업지원팀 업무 이관·분담', docMeta: '26-KB 4312-06283 · 곽기광', owner: '곽기광', subTitle: '14-1. 마감·계약·명의변경·채권 인수인계 완료', detail: '매머드·삼성웰스토리·현송·미회수채권 이관', schedule: '2027.01.04', rule: 'specific_date', targetDate: '2027-01-04', status: 'progress', note: '' },
+      { id: 'm13_2', proposal: '⑬ 무인·등하교 설치 프로세스', docMeta: '26-KB 43-06331 · 김대식', owner: '김대식', subTitle: '13-2. 플리트소프트 개인정보 처리 계약서 상신', detail: '학생 리스트 개인정보 위탁 계약', startDate: '2027-01-02', schedule: '2027.01.20', rule: 'specific_date', targetDate: '2027-01-20', status: 'report', note: '' },
+      { id: 'm14_1', proposal: '⑭ 영업지원팀 업무 이관·분담', docMeta: '26-KB 4312-06283 · 곽기광', owner: '곽기광', subTitle: '14-1. 마감·계약·명의변경·채권 인수인계 완료', detail: '매머드·삼성웰스토리·현송·미회수채권 이관', startDate: '2026-12-24', schedule: '2027.01.04', rule: 'specific_date', targetDate: '2027-01-04', status: 'progress', note: '' },
       { id: 'm14_2', proposal: '⑭ 영업지원팀 업무 이관·분담', docMeta: '26-KB 4312-06283 · 곽기광', owner: '곽기광', subTitle: '14-2. 버텍스 콜 인입 일원화·장애 직접 이관', detail: 'S/W 장애 버텍스 확인 후 개발팀 직행', schedule: '상시', rule: 'always', status: 'done', note: '' },
       { id: 'm15_1', proposal: '⑮ 회수 중고기기 상품화_HW', docMeta: '26-KB 43-06242 · 명세호', owner: '명세호', subTitle: '15-1. [매월 1~15일] 점검·영업공유·수량결정', detail: 'K20·K22·K24·LG 등급(S/A/B) 재작업', schedule: '매월 1~15일', rule: 'month_early', status: 'progress', note: '' },
       { id: 'm15_2', proposal: '⑮ 회수 중고기기 상품화_HW', docMeta: '26-KB 43-06242 · 명세호', owner: '명세호', subTitle: '15-2. [매월 20~30일] 폐기 품의 취득·실폐기', detail: '5년 경과·파손 기기 증빙 수집', schedule: '매월 20~30일', rule: 'month_end', status: 'report', note: '' },
-      { id: 'm16_1', proposal: '⑯ KIOSK 주력·리퍼 표준 판매가', docMeta: '26-KB 4312-06197 · 곽기광', owner: '곽기광', subTitle: '16-1. 주력·리퍼 VAN 이원화 단가 적용', detail: '2027.01.01 견적·발주 건부터 적용', schedule: '2027.01.01', rule: 'specific_date', targetDate: '2027-01-01', status: 'done', note: '' }
+      { id: 'm16_1', proposal: '⑯ KIOSK 주력·리퍼 표준 판매가', docMeta: '26-KB 4312-06197 · 곽기광', owner: '곽기광', subTitle: '16-1. 주력·리퍼 VAN 이원화 단가 적용', detail: '2027.01.01 견적·발주 건부터 적용', startDate: '2026-12-20', schedule: '2027.01.01', rule: 'specific_date', targetDate: '2027-01-01', status: 'done', note: '' }
     ];
 
     let customProposalItems = [], evalState = {}, recipientList = [];
     let currentView = 'ALL', currentOwner = 'ALL', currentUrgency = 'ALL', currentProposal = 'ALL';
-    let simulatedDate = new Date(2026, 11, 28); // 기본 기준일: 2026-12-28
+    let simulatedDate = new Date(2026, 11, 29); // 기본 기준일: 2026-12-29
 
     window.addEventListener('DOMContentLoaded', () => {
       loadData();
@@ -463,6 +498,75 @@
       if (!urgents.length) return showToast('현재 지연·초긴급 항목이 없습니다.');
       const text = urgents.map((i, idx) => `${idx + 1}. ${buildNudgeText(i)}`).join('\n');
       navigator.clipboard.writeText(text).then(() => showToast(`⚡ 긴급·지연 ${urgents.length}건 독촉 멘트를 모두 복사했습니다!`));
+    }
+
+    // 간트차트 렌더링 (2026-12-20 ~ 2027-04-30)
+    function openGanttModal() { renderGantt(); document.getElementById('ganttModal').classList.remove('hidden'); }
+    function closeGanttModal() { document.getElementById('ganttModal').classList.add('hidden'); }
+    function renderGantt() {
+      const rangeStart = new Date(2026, 11, 20);
+      const rangeEnd = new Date(2027, 3, 30);
+      const totalDays = Math.round((rangeEnd - rangeStart) / 86400000);
+      const refPct = Math.max(0, Math.min(100, ((simulatedDate - rangeStart) / 86400000 / totalDays) * 100));
+      document.getElementById('ganttRefDateText').textContent = formatDateYMD(simulatedDate);
+
+      const months = [
+        { label: '26.12 (하)', s: '2026-12-20', e: '2026-12-31' },
+        { label: '2027.01', s: '2027-01-01', e: '2027-01-31' },
+        { label: '2027.02', s: '2027-02-01', e: '2027-02-28' },
+        { label: '2027.03', s: '2027-03-01', e: '2027-03-31' },
+        { label: '2027.04', s: '2027-04-01', e: '2027-04-30' }
+      ];
+      const pctOf = (ds) => {
+        const [y, m, d] = ds.split('-').map(Number);
+        return Math.max(0, Math.min(100, ((new Date(y, m - 1, d) - rangeStart) / 86400000 / totalDays) * 100));
+      };
+
+      const headerHtml = `
+        <div class="flex items-center min-w-[960px] sticky top-0 bg-white z-20 pb-2 border-b border-slate-200 text-[11px] font-extrabold text-slate-600">
+          <div class="w-80 shrink-0 pr-3">과제명 / 담당자</div>
+          <div class="flex-1 relative h-6 bg-slate-100 rounded-md overflow-hidden">
+            ${months.map(mo => {
+              const l = pctOf(mo.s), w = pctOf(mo.e) - l;
+              return `<div style="left:${l}%;width:${w}%" class="absolute top-0 h-full border-r border-slate-300 flex items-center justify-center text-[10px]">${mo.label}</div>`;
+            }).join('')}
+          </div>
+        </div>`;
+
+      const rowsHtml = getAllItems().map(item => {
+        const urg = getUrgencyMeta(item, simulatedDate);
+        const barColor = urg.level === 'done' ? 'bg-emerald-500'
+          : (urg.level === 'overdue' ? 'bg-rose-600'
+          : (urg.level === 'critical' ? 'bg-amber-500'
+          : (item.rule !== 'specific_date' ? 'bg-purple-500' : 'bg-blue-600')));
+
+        let left = 0, width = 100, barLabel = item.schedule;
+        if (item.rule === 'specific_date' && item.targetDate) {
+          const sDate = item.startDate || formatDateYMD(new Date(2026, 11, 20));
+          left = pctOf(sDate);
+          const endPct = pctOf(item.targetDate);
+          width = Math.max(3, endPct - left);
+          barLabel = `${urg.label}`;
+        } else {
+          left = 0; width = 100; barLabel = `반복/상시 · ${item.schedule}`;
+        }
+
+        return `
+          <div class="flex items-center min-w-[960px] py-1.5 hover:bg-slate-50 rounded-lg px-1">
+            <div class="w-80 shrink-0 pr-3 truncate">
+              <div class="text-xs font-bold text-slate-900 truncate" title="${escapeAttr(item.subTitle)}">${escapeHtml(item.subTitle)}</div>
+              <div class="text-[10px] text-slate-500">👤 ${escapeHtml(item.owner)} · ${escapeHtml(item.proposal)}</div>
+            </div>
+            <div class="flex-1 relative h-7 bg-slate-100/80 rounded-md overflow-hidden">
+              <div style="left:${refPct}%" class="absolute top-0 bottom-0 w-px border-l-2 border-dashed border-rose-500 z-10 pointer-events-none"></div>
+              <button onclick="copyNudge('${item.id}')" title="${escapeAttr(item.subTitle)} (${escapeAttr(item.schedule)}) - 클릭 시 독촉 멘트 복사" style="left:${left}%;width:${width}%" class="gantt-bar absolute top-1 h-5 rounded ${barColor} text-white text-[10px] font-bold px-2 flex items-center overflow-hidden whitespace-nowrap shadow-2xs">
+                ${escapeHtml(barLabel)}
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('ganttContainer').innerHTML = headerHtml + rowsHtml;
     }
 
     function setUrgencyFilter(u) {
@@ -627,7 +731,7 @@
     function formatDateYMD(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
     function syncDateInputBox() { document.getElementById('simDateInput').value = formatDateYMD(simulatedDate); }
     function onSimDateChange() { const v = document.getElementById('simDateInput').value; if (!v) return; const [y, m, d] = v.split('-').map(Number); simulatedDate = new Date(y, m - 1, d); renderAll(); }
-    function resetToToday() { simulatedDate = new Date(2026, 11, 28); syncDateInputBox(); renderAll(); }
+    function resetToToday() { simulatedDate = new Date(2026, 11, 29); syncDateInputBox(); renderAll(); }
     function simulateDate(s) { const [y, m, d] = s.split('-').map(Number); simulatedDate = new Date(y, m - 1, d); syncDateInputBox(); renderAll(); showToast(`📅 ${s} 기준 긴급도를 계산했습니다.`); }
 
     function openRecipientModal() { renderRecipientList(); document.getElementById('recipientModal').classList.remove('hidden'); }
@@ -675,7 +779,7 @@
       const o = document.getElementById('newOwner').value.trim() || '담당자', d = document.getElementById('newTargetDate').value, r = document.getElementById('newRule').value;
       if (!p || !s) return alert('품의 제목과 항목명을 입력해 주세요.');
       const id = 'c_' + Date.now();
-      customProposalItems.push({ id, proposal: p, docMeta: '신규 등록', owner: o, subTitle: s, detail: s, schedule: d || '상시', rule: r, targetDate: d, status: 'progress', note: '' });
+      customProposalItems.push({ id, proposal: p, docMeta: '신규 등록', owner: o, subTitle: s, detail: s, startDate: formatDateYMD(simulatedDate), schedule: d || '상시', rule: r, targetDate: d, status: 'progress', note: '' });
       evalState[id] = { status: 'progress', note: '' };
       saveCustomProposals(); saveEvalState(); closeAddProposalModal(); renderAll(); showToast('✅ 새 품의가 추가되었습니다.');
     }
