@@ -582,11 +582,11 @@
 
     function setOwnerFilter(o) { currentOwner = o; renderOwnerFilterBar(); renderChecklistSections(); }
     function renderOwnerFilterBar() {
-      const owners = [...new Set(getAllItems().map(i => i.owner).filter(Boolean))];
+      const owners = [...new Set(getAllItems().map(i => i.owner).filter(o => o && o !== '이수연'))];
       const pendingByOwner = {};
       getAllItems().forEach(i => {
         const st = (evalState[i.id] && evalState[i.id].status) || i.status;
-        if (st !== 'done' && i.owner) pendingByOwner[i.owner] = (pendingByOwner[i.owner] || 0) + 1;
+        if (st !== 'done' && i.owner && i.owner !== '이수연') pendingByOwner[i.owner] = (pendingByOwner[i.owner] || 0) + 1;
       });
       let html = `<button onclick="setOwnerFilter('ALL')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg ${currentOwner === 'ALL' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}">전체</button>`;
       owners.forEach(o => {
